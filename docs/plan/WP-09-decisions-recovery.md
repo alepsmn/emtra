@@ -59,5 +59,5 @@ def test_closed_loop():       # mundo con dispatch_delay alta -> alerta -> recom
 ```
 
 ## Checklist
-- [ ] `v_alert_timeline` devuelve los cuatro eventos de la alerta de la demo.
-- [ ] Capturas de los paneles nuevos en `docs/plan/reports/wp09/`.
+- [x] `v_alert_timeline` devuelve los cuatro eventos de la alerta de la demo.
+- [x] Capturas de los paneles nuevos en `docs/plan/reports/wp09/`.
