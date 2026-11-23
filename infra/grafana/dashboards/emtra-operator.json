@@ -71,6 +71,22 @@
         "multi": false,
         "includeAll": false,
         "hide": 0
+      },
+      {
+        "name": "alert",
+        "label": "Alerta",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "fogstore"
+        },
+        "query": "SELECT alert_id::text AS __value, line_id || ' · tramo ' || segment_id || ' · ' || to_char(opened_at AT TIME ZONE 'Europe/Madrid', 'HH24:MI') AS __text FROM alerts WHERE level = 'action_required' ORDER BY opened_at DESC",
+        "definition": "action_required alerts, newest first",
+        "refresh": 2,
+        "multi": false,
+        "includeAll": false,
+        "hide": 0,
+        "sort": 0
       }
     ]
   },
@@ -564,6 +580,169 @@
                 "id": "custom.cellOptions",
                 "value": {
                   "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true
+      }
+    },
+    {
+      "id": 6,
+      "type": "table",
+      "title": "Recomendación de la alerta seleccionada (la última)",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "fogstore"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 16,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "fogstore"
+          },
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "WITH last AS (SELECT * FROM recommendations WHERE alert_id = '${alert}'::uuid ORDER BY event_time DESC, fallback ASC LIMIT 1) SELECT (c->>'rank')::int AS \"Rank\", c->>'action' AS \"Acción\", c->'params'->>'stop_id' AS \"Punto\", round((c->>'ewt_acc_mean_pax_min')::numeric, 0) AS \"A (pax·min)\", round((c->>'damping_mean')::numeric, 3) AS \"D\", round((c->'damping_ci95'->>0)::numeric, 3) || ' a ' || round((c->'damping_ci95'->>1)::numeric, 3) AS \"IC 95 % de D\", round((c->>'recovery_time_mean_s')::numeric / 60, 0) AS \"Recuperación (min)\", CASE WHEN last.fallback THEN 'respaldo' ELSE 'simulada' END AS \"Tipo\", last.replications AS \"Réplicas\", last.event_time AS \"Pedida\" FROM last, jsonb_array_elements(last.candidates) c ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Tipo"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "respaldo": {
+                        "text": "respaldo",
+                        "color": "orange",
+                        "index": 0
+                      },
+                      "simulada": {
+                        "text": "simulada",
+                        "color": "green",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true
+      }
+    },
+    {
+      "id": 7,
+      "type": "text",
+      "title": "Decisión",
+      "gridPos": {
+        "x": 16,
+        "y": 24,
+        "w": 8,
+        "h": 7
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "### [Abrir la página de decisión](http://localhost:8000/ui/alerts/${alert})\n\nOperatorAPI: la decisión se toma sobre la **última** recomendación de la alerta, una sola vez."
+      }
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "Línea temporal: alerta → recomendación → decisión → recuperación",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "fogstore"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 24,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "fogstore"
+          },
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT opened_at AS \"Alerta\", recommended_at AS \"Recomendación\", CASE WHEN fallback THEN 'respaldo' ELSE 'simulada' END AS \"Tipo\", decided_at AS \"Decisión\", choice AS \"Elección\", action AS \"Acción\", recovery_status AS \"Recuperación\", recovered_at AS \"Recuperada\", round((recovery_time_s / 60)::numeric, 1) AS \"Tiempo de recuperación (min)\", round(damping_sim_mean::numeric, 3) AS \"D simulada\" FROM v_alert_timeline WHERE alert_id = '${alert}'::uuid ORDER BY recommended_at"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Tipo"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "respaldo": {
+                        "text": "respaldo",
+                        "color": "orange",
+                        "index": 0
+                      },
+                      "simulada": {
+                        "text": "simulada",
+                        "color": "green",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
                 }
               }
             ]

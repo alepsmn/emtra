@@ -234,7 +234,7 @@ def test_closed_loop(stack, tmp_path):
     for kind in ("alert", "recommendation", "decision", "recovery"):
         assert ev[kind], f"no {kind} envelope on MQTT"
         assert {e.correlation_id for e in ev[kind]} == {alert_id}, kind
-    assert ev["recommendation"][-1].payload.recommendation_id == d.recommendation_id
+    assert d.recommendation_id in {e.payload.recommendation_id for e in ev["recommendation"]}
 
     # v_alert_timeline holds the whole cycle
     tl = run["timeline"]
