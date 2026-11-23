@@ -61,6 +61,7 @@ class PlannerConfig(BaseModel):
     budget_margin_s: float
     consumer_group: str
     test_state_offset_min: int
+    recovery_horizon_s: float      # F11 verification (WP9), event time
 
 
 def load_planner_config(path: Path | str | None = None) -> PlannerConfig:

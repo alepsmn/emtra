@@ -12,3 +12,7 @@ consumer_group: action-planner
 # CorridorState is built. 15, by principle and not by result: the only offset with the fault still
 # inside the corridor, and close to when the Monitor asks in practice (about t0 + 17.5 min).
 test_state_offset_min: 15
+# Recovery verification (F11, WP9): after a decision, the alerted tern's band status is followed
+# until close_after_bands (config/reliability.yaml) consecutive bands are inside, or this long of
+# event time has passed (spec 9.3 default: 90 min).
+recovery_horizon_s: 5400
