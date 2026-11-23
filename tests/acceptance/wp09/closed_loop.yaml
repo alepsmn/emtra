@@ -1,0 +1,9 @@
+# World of test_closed_loop: the scenario of the WP8 round trip and of the final demo (WP12 12.2:
+# seed 42, high dispatch_delay of line 19 at 08:00), run until 10:00 so that the 90-min recovery
+# horizon of a decision taken around 08:18 ends inside the run. speed is the demo's.
+seed: 42
+speed: 60
+start: "06:00"
+hours: 4.0
+faults:
+  - {type: dispatch_delay, severity: high, t0: "08:00", line_id: "19"}
