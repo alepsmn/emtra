@@ -41,7 +41,7 @@ def _dashboard() -> dict:
 
 
 def _queries(d: dict) -> list[tuple[str, str]]:
-    return [(p["title"], t["rawSql"]) for p in d["panels"] for t in p["targets"]]
+    return [(p["title"], t["rawSql"]) for p in d["panels"] for t in p.get("targets", [])]
 
 
 def _known_relations() -> set[str]:
@@ -62,6 +62,8 @@ def _render(sql: str, line: str = "19", segment: str = "1") -> str:
     sql = re.sub(r"\$__timeFilter\((\w+)\)",
                  r"\1 BETWEEN '2026-11-16T05:00:00Z' AND '2026-11-16T10:00:00Z'", sql)
     sql = sql.replace("$line", line).replace("$segment", segment)
+    # WP9 panels: the alert selected (no alert matches: the query must still run)
+    sql = sql.replace("${alert}", "00000000-0000-0000-0000-000000000000")
     assert "$" not in sql, sql
     return sql
 
@@ -73,10 +75,15 @@ def test_dashboard_json_valid():
     assert d["uid"] == "emtra-operator"
     assert d["timezone"] == "Europe/Madrid"
     assert d["refresh"] == "5s"
-    assert {v["name"] for v in d["templating"]["list"]} == {"line", "segment"}
-    assert [p["type"] for p in d["panels"]] == ["table", "geomap", "timeseries", "table", "table"]
+    # the H4 dashboard comes first, unchanged; later WPs add panels and variables after it
+    # (WP9 9.4: recommendation ranking, decision link, alert timeline; variable `alert`)
+    assert [v["name"] for v in d["templating"]["list"]][:2] == ["line", "segment"]
+    assert [p["type"] for p in d["panels"]][:5] == ["table", "geomap", "timeseries", "table",
+                                                    "table"]
     known = _known_relations()
     for p in d["panels"]:
+        if p["type"] == "text":                 # a link, no query (WP9)
+            continue
         assert p["targets"], f"panel {p['title']!r} has no query"
         for t in p["targets"]:
             assert t["rawSql"].strip(), p["title"]
