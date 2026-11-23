@@ -159,6 +159,7 @@ def main() -> None:
                         stats["recommendations"] += 1
                 elif topic.startswith(inbox.decisions):
                     env_d = Envelope[Decision].model_validate_json(payload)
+                    monitor.on_decision(env_d.payload.alert_id)   # no more requests
                     if env_d.msg_id not in seen:
                         seen.add(env_d.msg_id)
                         d = env_d.payload

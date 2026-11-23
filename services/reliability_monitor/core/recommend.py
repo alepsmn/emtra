@@ -33,17 +33,23 @@ def make_recommendation_id(alert_id: uuid.UUID, event_time: datetime,
 
 class Requester:
     """Ask when an alert opens at `action_required` or rises to it; ask again only if its
-    distance to the range moved more than `delta` since the last request."""
+    distance to the range moved more than `delta` since the last request, and only while the
+    alert has no decision (WP9 9.5.6: a decided alert, also `declined`, is never asked again)."""
 
     def __init__(self, delta: float) -> None:
         self.delta = delta
         self._asked: dict[uuid.UUID, float] = {}     # open alert -> distance at its last request
+        self._decided: set[uuid.UUID] = set()
+
+    def on_decision(self, alert_id: uuid.UUID) -> None:
+        self._decided.add(alert_id)
 
     def due(self, alert: Alert) -> bool:
         if alert.state == "closed":
             self._asked.pop(alert.alert_id, None)
+            self._decided.discard(alert.alert_id)
             return False
-        if alert.level != "action_required":
+        if alert.level != "action_required" or alert.alert_id in self._decided:
             return False
         last = self._asked.get(alert.alert_id)
         if last is not None and abs(alert.distance_to_range - last) <= self.delta:
