@@ -59,7 +59,10 @@ def _relations_used(sql: str) -> set[str]:
     return set(re.findall(r"\b(?:FROM|JOIN)\s+([a-z_]\w*)\b(?!\s*\()", sql, flags=re.I))
 
 
-def _render(sql: str, line: str = "19", segment: str = "1") -> str:
+NO_ALERT = "00000000-0000-0000-0000-000000000000"
+
+
+def _render(sql: str, line: str = "19", segment: str = "1", alert: str = NO_ALERT) -> str:
     """Replace Grafana macros and variables the way Grafana would for the demo time range."""
     start = "'2026-11-16T06:00:00Z'"
     end = "'2026-11-16T09:00:00Z'"
@@ -67,8 +70,8 @@ def _render(sql: str, line: str = "19", segment: str = "1") -> str:
     sql = sql.replace("$__timeFrom()", start).replace("$__timeTo()", end)
     sql = sql.replace("${line:sqlstring}", f"'{line}'")
     sql = sql.replace("${segment:sqlstring}", f"'{segment}'")
-    # WP9 panels: the alert selected (no alert matches: the query must still run)
-    sql = sql.replace("${alert}", "00000000-0000-0000-0000-000000000000")
+    # WP9 panels: the alert selected (by default none matches: the query must still run)
+    sql = sql.replace("${alert}", alert)
     assert "$" not in sql, sql
     return sql
 
@@ -284,10 +287,15 @@ def test_panel_queries_run(demo_runs):
     assert demo_runs[0]["returncode"] == 0, demo_runs[0]["tail"]
     d = _dashboard()
     with psycopg.connect(RO_DSN, autocommit=True) as c:
+        # `alert` takes its first option, as Grafana does on load (WP9 panels; DEVIATIONS 40)
+        (var,) = [v for v in d["templating"]["list"] if v["name"] == "alert"]
+        first = c.execute(var["query"]).fetchone()
+        assert first is not None, "the demo opens an action_required alert"
+        alert = first[0]
         for title, sql in _queries(d):
             for line, segment in (("19", "1"), ("19", "2"), ("170", "1")):
                 t0 = time.perf_counter()
-                rows = c.execute(_render(sql, line, segment)).fetchall()  # type: ignore[call-overload]
+                rows = c.execute(_render(sql, line, segment, alert)).fetchall()  # type: ignore[call-overload]
                 assert time.perf_counter() - t0 < 2, (title, line, segment)
                 if title in {"Indicador en el tiempo", "Puntualidad (OTP)"}:
                     expected = "Puntualidad (OTP)" if line == "170" else "Indicador en el tiempo"
