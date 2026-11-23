@@ -131,9 +131,9 @@ Solo diseño (modelo pydantic sí, sin productor ni topic activo): `emtra.passen
 | `fog/status/{line_id}/{direction_id}/{segment_id}` | band_status | Monitor | Bridge, PassengerInfo | **sí** | `emtra.status.v1` |
 | `fog/alerts/{line_id}/{direction_id}` | alert | Monitor | Bridge | no | `emtra.alerts.v1` |
 | `fog/rec_requests/{alert_id}` | recommendation_request | Monitor | Bridge | no | `emtra.rec_requests.v1` |
-| `fog/recommendations/{alert_id}` | recommendation | Bridge (desde Kafka) / Monitor (respaldo) | Monitor | no | ← `emtra.recommendations.v1` |
+| `fog/recommendations/{alert_id}` | recommendation | Bridge (desde Kafka) / Monitor (respaldo) | Monitor, World (solo la pausa de demo, WP9) | no | ← `emtra.recommendations.v1` |
 | `fog/decisions/{alert_id}` | decision | OperatorAPI | Monitor, Bridge, World | no | `emtra.decisions.v1` |
-| `fog/recoveries/{alert_id}` | recovery | Bridge (desde Kafka) | Monitor | no | ← `emtra.recoveries.v1` |
+| `fog/recoveries/{alert_id}` | recovery | Bridge (desde Kafka) | Monitor, World (retira el hold, WP9) | no | ← `emtra.recoveries.v1` |
 | `calibration/current` | calibration | Bridge (desde Kafka) | PassengerInfo | **sí** | ← `emtra.calibration.v1` |
 
 ### Kafka (1 partición por topic; clave entre paréntesis)

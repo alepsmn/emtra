@@ -2,8 +2,8 @@
 # Demo v1 (WP5): from a clean state to the checked scenario; leaves the stack up.
 #   scripts/demo_v1.sh        full demo (about 5 min of wall clock)
 #   scripts/demo_v1.sh stop   only stop the EMTRA processes (make down uses it)
-#   scripts/demo_v1.sh cloud  start the bridge, the sink and the ActionPlanner unless they run
-#                             (make up uses it)
+#   scripts/demo_v1.sh cloud  start the bridge, the sink, the ActionPlanner and the OperatorAPI
+#                             unless they run (make up uses it)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -11,7 +11,7 @@ cd "$ROOT"
 COMPOSE="docker compose -f infra/docker-compose.yml"
 PY="$ROOT/.venv/bin/python"
 OUT="$ROOT/runs/demo-v1"
-PROCS='-m (services\.ingestor|services\.reliability_monitor|services\.bridge|services\.cloud_sink|services\.action_planner|sim\.world)( |$)'
+PROCS='-m (services\.ingestor|services\.reliability_monitor|services\.bridge|services\.cloud_sink|services\.action_planner|services\.operator_api|sim\.world)( |$)'
 
 # Stop EMTRA processes of earlier runs: SIGTERM, then SIGKILL after 30 s. Only those whose
 # working directory is this repo, whoever launched them.
@@ -31,11 +31,11 @@ stop_procs() {
     kill -KILL "${mine[@]}" 2>/dev/null || true
 }
 
-# Bridge, sink and ActionPlanner are part of the stack (make up), not of one demo run.
+# Bridge, sink, ActionPlanner and OperatorAPI are part of the stack (make up), not of one demo run.
 start_cloud() {
     local svc pid
     mkdir -p "$ROOT/runs/cloud"
-    for svc in bridge cloud_sink action_planner; do
+    for svc in bridge cloud_sink action_planner operator_api; do
         for pid in $(pgrep -f -- "-m services\.$svc( |\$)" || true); do
             [ "$(readlink "/proc/$pid/cwd" 2>/dev/null)" = "$ROOT" ] && continue 2
         done
@@ -63,7 +63,7 @@ rm -rf "$OUT" && mkdir -p "$OUT"
 rm -rf "$ROOT/data/bridge" "$ROOT/data/lake"
 $COMPOSE down -v --remove-orphans
 make up
-stop_procs                           # make up started bridge, sink and planner; reset must not race them
+stop_procs                           # make up started the stack's services; reset must not race them
 "$PY" -m emtra_common.reset          # MQTT sessions, retained messages, FogStore tables
 "$PY" -m emtra_common.reference load # reference tables were emptied with the rest
 start_cloud

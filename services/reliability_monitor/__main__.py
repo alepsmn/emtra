@@ -4,6 +4,7 @@
 Recommendation loop (WP8): an `action_required` alert publishes a request with the corridor
 state; whatever arrives on fog/recommendations is stored; if nothing arrives within the budget
 (wall clock, 120 s divided by the world's speed) the Monitor publishes its fallback.
+Decisions and recoveries (WP9) are stored as they arrive on fog/decisions and fog/recoveries.
 """
 
 import argparse
@@ -18,7 +19,9 @@ from contracts.payloads import (
     Alert,
     Arrival,
     BandStatus,
+    Decision,
     Recommendation,
+    Recovery,
     Watermark,
     make_envelope,
 )
@@ -51,6 +54,12 @@ UPSERT_ALERT = ("INSERT INTO alerts (alert_id, line_id, direction_id, segment_id
 INSERT_RECOMMENDATION = ("INSERT INTO recommendations (recommendation_id, alert_id, event_time, "
                          "fallback, runtime_s, replications, candidates) "
                          "VALUES (%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING")
+INSERT_DECISION = ("INSERT INTO decisions (decision_id, alert_id, recommendation_id, choice, "
+                   "action, params, operator_id, decided_at) VALUES (%s,%s,%s,%s,%s,%s,%s,%s) "
+                   "ON CONFLICT DO NOTHING")
+INSERT_RECOVERY = ("INSERT INTO recoveries (decision_id, alert_id, event_time, status, "
+                   "recovered_at, recovery_time_s, peak_deviation, damping_sim_mean, "
+                   "damping_sim_ci95) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING")
 POLL_S = 0.1    # how often the fallback timer is looked at while no message arrives
 
 
@@ -65,8 +74,11 @@ class _Inbox:
         prefix = load_topics().mqtt_prefix
         self.snapshots = prefix + "fog/snapshots/"
         self.recommendations = prefix + "fog/recommendations/"
+        self.decisions = prefix + "fog/decisions/"
+        self.recoveries = prefix + "fog/recoveries/"
         self.topics = [prefix + "fog/arrivals/#", prefix + "fog/watermark",
-                       self.snapshots + "#", self.recommendations + "#"]
+                       self.snapshots + "#", self.recommendations + "#",
+                       self.decisions + "#", self.recoveries + "#"]
         self.watermark_topic = prefix + "fog/watermark"
         self.client = emqtt.make_client("reliability-monitor")
         self.q: queue.Queue[tuple[str, bytes]] = queue.Queue()
@@ -97,7 +109,8 @@ def main() -> None:
     pub = emqtt.make_client("reliability-monitor-pub")
     emqtt.connect(pub)
     pub.loop_start()
-    stats = {"bands_closed": 0, "rec_requests": 0, "recommendations": 0, "fallbacks": 0}
+    stats = {"bands_closed": 0, "rec_requests": 0, "recommendations": 0, "fallbacks": 0,
+             "decisions": 0, "recoveries": 0}
     hb = Heartbeat(PRODUCER, lambda: {"late_arrivals": monitor.late_arrivals, **stats})
     # msg_id of arrivals and recommendations already processed (at-least-once delivery)
     seen: set = set()
@@ -144,6 +157,26 @@ def main() -> None:
                             r.runtime_s, r.replications,
                             Jsonb([c.model_dump(mode="json") for c in r.candidates])))
                         stats["recommendations"] += 1
+                elif topic.startswith(inbox.decisions):
+                    env_d = Envelope[Decision].model_validate_json(payload)
+                    if env_d.msg_id not in seen:
+                        seen.add(env_d.msg_id)
+                        d = env_d.payload
+                        db.execute(INSERT_DECISION, (
+                            d.decision_id, d.alert_id, d.recommendation_id, str(d.choice),
+                            d.action, Jsonb(d.params), d.operator_id, d.decided_at))
+                        stats["decisions"] += 1
+                elif topic.startswith(inbox.recoveries):
+                    env_v = Envelope[Recovery].model_validate_json(payload)
+                    if env_v.msg_id not in seen:
+                        seen.add(env_v.msg_id)
+                        v = env_v.payload
+                        db.execute(INSERT_RECOVERY, (
+                            v.decision_id, v.alert_id, env_v.event_time, v.status,
+                            v.recovered_at, v.recovery_time_s, v.peak_deviation,
+                            v.damping_sim_mean,
+                            None if v.damping_sim_ci95 is None else list(v.damping_sim_ci95)))
+                        stats["recoveries"] += 1
                 else:
                     env_a = Envelope[Arrival].model_validate_json(payload)
                     if env_a.msg_id not in seen:
