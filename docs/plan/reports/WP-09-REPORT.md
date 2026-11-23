@@ -9,9 +9,15 @@ Rama `wp-09-decisions-recovery` (desde `main`, con WP8 marcado). Sin merge ni pu
 - **Mundo** (`sim/world.py`): `WorldControl`. Los callbacks MQTT (`fog/decisions`, `fog/recoveries`, `fog/recommendations`) solo encolan; un proceso SimPy aplica la cola cada `control_step_s` (1 s simulado). Hold instalado en la línea y el punto de control del candidato desde `decided_at`, retirado al llegar el `recovery`; `declined` no instala nada; duplicados ignorados. Suscriptor con sesión limpia (un mundo nuevo no recibe decisiones de mundos anteriores). `config/world.yaml`.
 - **Modo pausa de demo** (9.5 punto 5): hecho, cabe en `WorldControl.run` (≈ 10 líneas) más su config. Ver "Temporizadores".
 - **Monitor**: persiste `decisions` y `recoveries` (de `fog/decisions/#` y `fog/recoveries/#`), deduplicando por `msg_id` y con `ON CONFLICT DO NOTHING`.
-- **Grafana** (`emtra-operator`): variable `alert` (alertas `action_required`, la más reciente primero) y 3 paneles: ranking de la última recomendación de la alerta (candidatos, A, D e IC, recuperación simulada, marca respaldo/simulada), enlace a `/ui/alerts/${alert}`, y línea temporal desde `v_alert_timeline`. Capturas en `docs/plan/reports/wp09/` (`dashboard.png`, `ui_alert.png`).
-- **Tests**: los 6 del spec + el del punto 1 (`test_decision_only_on_latest_recommendation`) en `test_wp09.py`; 6 extra en `test_extra.py` (hold aplicado solo entre `decided_at` y el `recovery` y solo en la línea/parada elegidas; `declined` y duplicados; pausa que reanuda por decisión sin salto de tiempo; pausa que reanuda por `pause_max_wall_s`; sin pausa por defecto; config por defecto).
+- **Grafana** (`emtra-operator`): variable `alert` (alertas `action_required`, la más reciente primero) y 3 paneles: ranking de la recomendación de la alerta (la decidida o, sin decisión, la última; 9.5 punto 6) (candidatos, A, D e IC, recuperación simulada, marca respaldo/simulada), enlace a `/ui/alerts/${alert}`, y línea temporal desde `v_alert_timeline`. Capturas en `docs/plan/reports/wp09/` (`dashboard.png`, `ui_alert.png`).
+- **Tests**: los 6 del spec + el del punto 1 (`test_decision_only_on_latest_recommendation`) en `test_wp09.py`; 7 extra en `test_extra.py` (página tras una decisión con petición en vuelo; hold aplicado solo entre `decided_at` y el `recovery` y solo en la línea/parada elegidas; `declined` y duplicados; pausa que reanuda por decisión sin salto de tiempo; pausa que reanuda por `pause_max_wall_s`; sin pausa por defecto; config por defecto).
 - **Contratos**: INTERFACES §5 y `topics.yaml` listan al World como consumidor de `fog/recoveries` y (solo pausa) `fog/recommendations` — **fila 38** de DEVIATIONS. RUNBOOK: fila de `make accept WP=09` y dos de diagnóstico.
+
+**Tras la revisión de WP9** (misma rama):
+- **Procesos huérfanos parados**: el `services.bridge` y el `services.cloud_sink` lanzados desde `/home/alex/emtra/emtra-dash` el 22-nov (autorizado en la revisión).
+- **Merge de `main`** (`dashboard-v2` ya estaba entero en `main`: `git log main..dashboard-v2` vacío). Dashboard: base de v2; detrás, la variable `alert` y los 3 paneles de WP9 (ids 10–12, al final). `test_wp05.py`: se conservan las comprobaciones de las dos ramas (umbrales LOS de v2, render de `$__timeFrom()` y `:sqlstring`, sustitución de `${alert}`, panel de texto sin consulta, `line` y `segment` primero, paneles de WP9 al final y los de H4 antes). Ninguna aserción quitada — **fila 40** de DEVIATIONS.
+- **9.5 punto 6** (añadido al spec; **fila 39**): el Monitor no pide recomendaciones para una alerta con decisión, también `declined` (`Requester.on_decision`; test unitario `tests/unit/test_monitor_no_request_after_decision.py`). `v_alert_timeline` une `decisions` por `recommendation_id` y `recoveries` por `decision_id` (migración `007`, INTERFACES §6). La página y el panel de ranking muestran la recomendación decidida si la alerta tiene decisión; si no, la última (`core.shown`; el almacén devuelve ahora `decided_recommendation` en vez de `has_decision`). Test de aceptación `test_page_shows_decided_recommendation_after_in_flight_request` en `test_extra.py`.
+- **`docs/design/h5_sections.md`**: sección 6.7 rellena como delta (con la línea temporal de la demo, la lectura honesta y el suelo de `recovery_time_s`) y filas de la Tabla 52 para DEVIATIONS 37 y 39.
 
 ## No hecho / en rojo (con motivo)
 **Nada en rojo** en la ejecución final (ver "Cómo reproducir").
@@ -20,13 +26,13 @@ Cosas a saber:
 1. **Primer intento de `test_closed_loop` en rojo por el puente, no por WP9.** Con Kafka recién arrancado (en frío), el puente murió a los 68 s: `Failed to acquire idempotence PID ... Coordinator load in progress`, luego `FATAL ... OUT_OF_ORDER_SEQUENCE_NUMBER / INVALID_PRODUCER_EPOCH` y excepción no capturada en `Sender.step`. Sin puente no llegó ningún estado al tracker (15 mensajes en `emtra.status.v1`). Con Kafka ya caliente no se repitió. Es un defecto del puente de WP7 (no se recupera de un error fatal del productor idempotente); no lo he tocado. Lo dejo propuesto como tarea aparte.
 2. **El modo pausa solo está probado con tests unitarios** (entorno en tiempo real a 100×, sin MQTT). No lo he ejercitado en un mundo vivo con el stack: ningún test ni demo de este WP lo activa. Lo usará la demo final (WP12).
 3. **No hay script de demo nuevo.** "La alerta de la demo" de este REPORT es la de `test_closed_loop`, cuyo escenario es el de la demo final de WP12 (semilla 42, `dispatch_delay` alto de la 19 a las 08:00). `make demo-final` sigue siendo de WP12.
-4. **El Monitor sigue pidiendo recomendaciones después de la decisión** (regla de WP8: nueva petición si `distance_to_range` cambia > 0,05). En la demo la alerta tuvo 2 recomendaciones: la de las 08:15, decidida, y otra de las 08:30. Consecuencias: el panel de ranking y la página muestran la de las 08:30 (rank 1 = S04), no la decidida (rank 1 = S08); `v_alert_timeline` une `decisions` por `alert_id` y repite la decisión en las dos filas. No es un error de la regla del punto 1 (la página muestra siempre la última, y está bloqueada porque ya hay decisión), pero confunde al leer. Opciones: (a) el Monitor deja de pedir cuando la alerta tiene decisión; (b) el panel muestra la decidida si existe. No hecho: cambia comportamiento de WP8 / la vista; lo decidís vosotros.
+4. ~~El Monitor sigue pidiendo recomendaciones después de la decisión.~~ **Resuelto en la revisión** (9.5 punto 6, fila 39): ya no pide; la vista une por `recommendation_id`; página y panel muestran la decidida.
 5. **El estado del tracker vive en memoria.** Si el ActionPlanner se reinicia entre una decisión y su recuperación, esa verificación se pierde (los offsets ya están confirmados). Igual que el resto de servicios con estado en memoria (el Monitor cierra sus alertas al reiniciar).
-6. **`test_wp05.py` modificado** (test de aceptación de WP5): fijaba el dashboard exacto (5 paneles, 2 variables) y WP9 exige paneles nuevos en el mismo dashboard. Ahora exige que los 5 paneles de H4 vayan primero, en su orden, y las variables `line`, `segment` primero; aplica las mismas comprobaciones de consulta a todos los paneles con consulta (el de enlace es de texto, sin consulta) y sustituye `${alert}` al ejecutarlas. No se ha relajado ningún umbral. **`dashboard-v2` toca el mismo JSON y el mismo test**: el merge de las dos ramas tendrá conflictos en los dos ficheros.
-7. `docs/design/h5_sections.md` no lo he tocado (hueco de WP9 sin rellenar).
+6. **`test_wp05.py` modificado** (test de aceptación de WP5): fijaba el dashboard (2 variables, cada panel con consulta) y WP9 exige paneles nuevos en el mismo dashboard. Tras el merge con `dashboard-v2`, ver "Tras la revisión" y la fila 40. No se ha relajado ningún umbral.
+7. **`recovery_time_s` tiene un suelo**: la primera banda considerada empieza en o después de `decided_at`, así que el mínimo es el tiempo hasta el siguiente límite de banda (con decisión a las 08:18, 12 min). Dicho en `h5_sections.md` 6.7.
 
 ## Supuestos y decisiones tomadas
-Decisiones de revisión aplicadas (9.5, no reabiertas): 1–5 tal cual. Mías, a revisar:
+Decisiones de revisión aplicadas (9.5, no reabiertas): 1–6 tal cual. Mías, a revisar:
 - **"Última recomendación"** = mayor `event_time`; a igual `event_time` (misma petición) la simulada va después del respaldo. Es el orden de llegada en todos los casos salvo una carrera (el respaldo se publica justo cuando la simulada ya está en la cola del Monitor), y en esa carrera da la simulada, que es la buena. Sin columna nueva en FogStore. El panel de Grafana usa el mismo orden.
 - **409 robusto ante dos POST seguidos**: el Monitor escribe `decisions` de forma asíncrona, así que la API comprueba, bajo un cerrojo, su propio conjunto de alertas decididas además de FogStore.
 - **`decided_at`** (tiempo de evento) = última marca de agua que ha visto la OperatorAPI en `fog/watermark`, nunca anterior al `event_time` de la recomendación. La marca de agua va ≈ 30–90 s simulados por detrás del mundo; el mundo instala el hold en `max(decided_at, paso actual)`, o sea en el paso siguiente.
@@ -59,20 +65,26 @@ La pausa bloquea solo el hilo de SimPy del mundo (`threading.Event.wait`); los h
 Ninguno dispara un respaldo ni marca un servicio como caído por culpa de la pausa.
 
 ## Cómo reproducir (un comando) y cuánto tarda
-`make accept WP=09` (13 tests; necesita Docker). Partes ejecutadas por separado en la versión final: los 12 sin Docker en 4 s y `test_closed_loop` en 3 min 28 s (el mundo corre 06:00–10:15 a 60×); también dentro de `make it`.
+`make accept WP=09` (14 tests; necesita Docker). Sin Docker, los 13 en 4 s; `test_closed_loop`, 3 min 28 s (el mundo corre 06:00–10:15 a 60×); también dentro de `make it`.
 
-Ejecuciones finales:
+Ejecuciones finales (tras la revisión, con los procesos huérfanos de `emtra-dash` parados):
 ```
-make lint test   -> ruff y mypy sin errores; 108 passed, 26 deselected (59 s)
-make it          -> 19 passed, 7 failed (27 min 30 s)
+make lint test   -> ruff y mypy sin errores; 113 passed, 26 deselected (59 s)
+make it          -> 26 passed (26 min 23 s)
 ```
-**Los 7 rojos de `make it` no son de WP9** (todos los de WP4 vivo = batch, WP8 y WP9 pasan):
-`test_demo_v1_end_to_end`, `test_demo_v1_repeatable`, `test_panel_queries_run` (WP5) y `test_heartbeat_reports_outbox_depth`, `test_outbox_survives_kafka_outage`, `test_bridge_restart_no_loss`, `test_cloud_to_fog_retained` (WP7). Causa: durante la ejecución había un `services.bridge` y un `services.cloud_sink` lanzados desde **otra copia del repo** (`/home/alex/emtra/emtra-dash`, vivos desde el 22-nov) contra el mismo Mosquitto y el mismo Kafka. `stop_procs` solo para los procesos cuyo directorio es este repo, así que siguieron vivos. Ese puente usa el client id MQTT `bridge`, el mismo que el puente de la demo v1 y el de los tests de WP7: el broker los expulsa por turnos (sus logs muestran `bridge ready` cada 2 s) y el outbox no se vacía; en la demo v1 el puente además murió con el error fatal de Kafka del punto 1 y la única comprobación que falla es "bridge online". Los tests de WP8 y WP9 usan client ids propios (`bridge-wp08`, `bridge-wp09`) y pasan. Probablemente también fue el desencadenante del primer rojo de `test_closed_loop` (punto 1), aunque no lo he demostrado. **Pendiente: parar esos dos procesos y repetir los 7** (no los he parado: no son de esta sesión).
+**Los 7 rojos anteriores de WP5/WP7 salen verdes.** Su causa era la que se describió: el `services.bridge` de `emtra-dash` con el mismo client id MQTT `bridge`. Parado ese proceso, no ha vuelto a aparecer.
+
+Rojos intermedios, ya resueltos (por orden):
+1. **`test_panel_queries_run` (WP5), por el merge.** `dashboard-v2` añade la comprobación de que todo panel salvo "Alertas abiertas" devuelve filas tras la demo. Yo renderizaba `${alert}` con un UUID cero, y los paneles de WP9 salían vacíos. Ahora toma la primera opción de la variable, como hace Grafana al cargar (commit `77fb622`, fila 40). Pasó aislado (6 de 6 de integración de WP5, con la demo v1 dos veces, 10 min 33 s) y en la ejecución completa.
+2. **`test_live_equals_batch` de WP3 y de WP4, en una ejecución.** Ambos se ejecutaron justo después de lanzar yo a mano los tests de WP5. `scripts/demo_v1.sh` termina dejando el stack arriba ("Stack left up; 'make down' stops it."), así que su Ingestor (client id `ingestor`, sesión persistente) seguía vivo. Los tests de WP3/WP4 arrancan otro con el mismo client id: el broker los expulsa por turnos, se pierden instantáneas y las llegadas en vivo difieren del batch. En la ejecución completa no pasa: WP3/WP4 van antes que la demo, y los tests de WP7 paran esos procesos después.
+   - Pruebas: aislados pasan los dos (1 min 55 s). La ejecución completa siguiente, empezada sin procesos vivos, sale 26 de 26.
+   - Lo que no puedo demostrar con logs: la demo v1 recrea el contenedor de Mosquitto (`down -v`), así que se pierden los logs del broker de ese tramo.
+   - Es una trampa de uso, no un defecto de WP9: tras `make demo-v1` o `make accept WP=05`, hay que hacer `make down` antes de `make it`.
 
 ## Resultados medidos (tablas/figuras que sirven al documento)
 
 ### Alerta de la demo: línea temporal (`v_alert_timeline`)
-Escenario de la demo final (WP12): semilla 42, `dispatch_delay` alto de la línea 19 a las 08:00, mundo a 60×. Alerta `action_required` de la línea 19, tramo 1. Decisión: rank 1 de la recomendación de las 08:15, hold en S08. Horas de Madrid, tiempo de evento. Fuente: `runs/wp09/closed_loop.json` (ejecución verde final).
+Escenario de la demo final (WP12): semilla 42, `dispatch_delay` alto de la línea 19 a las 08:00, mundo a 60×. Alerta `action_required` de la línea 19, tramo 1. Decisión: rank 1 de la recomendación de las 08:15, hold en S08. Horas de Madrid, tiempo de evento. Fuente: `runs/wp09/closed_loop.json` (`make it` final, 26 de 26).
 
 | Evento | Hora (evento) | Desde la alerta | Desde la decisión |
 |---|---|---|---|
@@ -81,7 +93,9 @@ Escenario de la demo final (WP12): semilla 42, `dispatch_delay` alto de la líne
 | Decisión (`decided_at`; hold en S08, α = 0,6, máx. 120 s) | 08:18:00 | 3 min | 0 |
 | Recuperación (`recovered_at`, estado `recovered`) | 08:30:00 | 15 min | 12 min (`recovery_time_s` = 720) |
 
-La recomendación lleva el `event_time` de la petición, que es el fin de la banda que dispara la alerta (igual que `opened_at`); por eso sale 0. `v_alert_timeline` devuelve 2 filas para la alerta (recomendaciones de las 08:15 y 08:30), ambas con la decisión y la recuperación (ver "No hecho" 4).
+La recomendación lleva el `event_time` de la petición, que es el fin de la banda que dispara la alerta (igual que `opened_at`); por eso sale 0. Tras la revisión (9.5 punto 6), `v_alert_timeline` devuelve **1 fila** para la alerta: el Monitor ya no pide la recomendación de las 08:30. Antes salían 2 filas y las dos llevaban la decisión. Los tiempos de evento no cambian.
+
+`recovery_time_s` tiene un suelo: la primera banda considerada empieza en o después de `decided_at`, así que con decisión a las 08:18 el mínimo es 12 min, justo lo medido.
 
 | Medida | Valor |
 |---|---|
@@ -90,13 +104,17 @@ La recomendación lleva el `event_time` de la petición, que es el fin de la ban
 | Buses retenidos en S08 (`truth_arrivals`, `hold_s > 0`) | 6, 407 s en total, de 08:20:17 a 09:01:38 |
 | Retirada del hold | al llegar el `recovery` (≈ 09:02:30 simulado, cierre de la banda 08:45); último hold 09:01:38 |
 | Reloj de pared: recomendación en FogStore → decisión aceptada (test) | 0,11 s |
-| Reloj de pared: recomendación en FogStore → `recovery` en FogStore | 44,7 s (≈ 45 min simulados a 60×) |
+| Reloj de pared: recomendación en FogStore → `recovery` en FogStore | 44,9 s (≈ 45 min simulados a 60×) |
 
 Lectura honesta: la terna estaba ya `inside` en la primera banda completa tras la decisión (08:30), y la alerta se cerró a las 08:45. El `dispatch_delay` es transitorio y en esta semilla el tramo 1 vuelve solo; la recuperación observada no se puede atribuir al hold. El caso sin acción no es observable en el mismo mundo (H3 §2.2): para eso está D simulada.
 
 ### Capturas
-`docs/plan/reports/wp09/dashboard.png` (paneles nuevos abajo, alerta de la demo seleccionada) y `docs/plan/reports/wp09/ui_alert.png` (página de decisión con la última recomendación, botones desactivados porque la alerta ya tiene decisión). Tomadas con Chrome sin cabeza sobre FogStore tras `test_closed_loop`, con los servicios ya parados (por eso "Hace (s)" en Salud está en rojo y queda abierta la alerta del tramo 2).
+Rehechas tras la revisión, sobre FogStore justo al acabar `test_closed_loop` de la ejecución final (Chrome sin cabeza; los latidos de Salud son los últimos de los servicios del test).
+- `docs/plan/reports/wp09/dashboard.png`: el dashboard v2 con los paneles de WP9 al final y la alerta de la demo seleccionada. El ranking muestra la recomendación decidida (rank 1 = hold en S08); la línea temporal, una fila.
+- `docs/plan/reports/wp09/ui_alert.png`: la página de decisión, con la recomendación decidida, el aviso "ya tiene una decisión" y los botones desactivados.
 
 ## Filas añadidas a DEVIATIONS.md
 - 37: modo pausa solo para la demo (`pause_on_recommendation`, por defecto `false`; reanuda con la decisión o tras `pause_max_wall_s`; `env.sync()` al reanudar).
 - 38: el mundo consume también `fog/recoveries` (retira el hold) y, solo para la pausa, `fog/recommendations`; aplica los mensajes por una cola leída por un proceso de la simulación. INTERFACES §5 y `topics.yaml` actualizados.
+- 39: sin peticiones de recomendación tras la decisión (cambia la regla de WP8); `v_alert_timeline` por `recommendation_id` / `decision_id`; página y panel muestran la recomendación decidida. INTERFACES §5 y §6, migración `007`.
+- 40: conflicto entre la aceptación de WP5 (dashboard cerrado) y WP9 9.4; qué se cambió en `test_wp05.py`; ningún umbral relajado.
