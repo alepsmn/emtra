@@ -1026,7 +1026,7 @@
     {
       "id": 10,
       "type": "table",
-      "title": "Recomendación de la alerta seleccionada (la última)",
+      "title": "Recomendación de la alerta seleccionada (la decidida o, sin decisión, la última)",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "fogstore"
@@ -1047,7 +1047,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT (c->>'rank')::int AS \"Rank\", c->>'action' AS \"Acción\", c->'params'->>'stop_id' AS \"Punto\", round((c->>'ewt_acc_mean_pax_min')::numeric, 0) AS \"A (pax·min)\", round((c->>'damping_mean')::numeric, 3) AS \"D\", round((c->'damping_ci95'->>0)::numeric, 3) || ' a ' || round((c->'damping_ci95'->>1)::numeric, 3) AS \"IC 95 % de D\", round((c->>'recovery_time_mean_s')::numeric / 60, 0) AS \"Recuperación (min)\", CASE WHEN last.fallback THEN 'respaldo' ELSE 'simulada' END AS \"Tipo\", last.replications AS \"Réplicas\", last.event_time AS \"Pedida\" FROM (SELECT * FROM recommendations WHERE alert_id = '${alert}'::uuid ORDER BY event_time DESC, fallback ASC LIMIT 1) last, jsonb_array_elements(last.candidates) c ORDER BY 1"
+          "rawSql": "SELECT (c->>'rank')::int AS \"Rank\", c->>'action' AS \"Acción\", c->'params'->>'stop_id' AS \"Punto\", round((c->>'ewt_acc_mean_pax_min')::numeric, 0) AS \"A (pax·min)\", round((c->>'damping_mean')::numeric, 3) AS \"D\", round((c->'damping_ci95'->>0)::numeric, 3) || ' a ' || round((c->'damping_ci95'->>1)::numeric, 3) AS \"IC 95 % de D\", round((c->>'recovery_time_mean_s')::numeric / 60, 0) AS \"Recuperación (min)\", CASE WHEN last.fallback THEN 'respaldo' ELSE 'simulada' END AS \"Tipo\", last.replications AS \"Réplicas\", last.event_time AS \"Pedida\" FROM (SELECT * FROM recommendations WHERE alert_id = '${alert}'::uuid ORDER BY recommendation_id IN (SELECT recommendation_id FROM decisions WHERE alert_id = '${alert}'::uuid) DESC, event_time DESC, fallback ASC LIMIT 1) last, jsonb_array_elements(last.candidates) c ORDER BY 1"
         }
       ],
       "fieldConfig": {
@@ -1109,7 +1109,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "### [Abrir la página de decisión](http://localhost:8000/ui/alerts/${alert})\n\nOperatorAPI: la decisión se toma sobre la **última** recomendación de la alerta, una sola vez."
+        "content": "### [Abrir la página de decisión](http://localhost:8000/ui/alerts/${alert})\n\nOperatorAPI: la decisión se toma sobre la **última** recomendación de la alerta, una sola vez; después se muestra la recomendación **decidida**."
       }
     },
     {

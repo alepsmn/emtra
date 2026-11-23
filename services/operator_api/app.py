@@ -3,7 +3,8 @@ injected: FogStore, MQTT and the latest watermark in the service; memory in the 
 
 GET  /alerts/{alert_id}/recommendation   latest recommendation of the alert
 POST /decisions                          {alert_id, recommendation_id, choice, operator_id}
-GET  /ui/alerts/{alert_id}               minimal page: candidates of the latest recommendation
+GET  /ui/alerts/{alert_id}               minimal page: candidates of the recommendation decided
+                                         on, or of the latest if the alert has no decision
 No authentication (declared limitation).
 """
 
@@ -26,6 +27,7 @@ from services.operator_api.core import (
     StoredRecommendation,
     decide,
     latest,
+    shown,
 )
 
 
@@ -36,7 +38,7 @@ def create_app(store: Store, publish: Callable[[Decision], None],
     the recommendation's own event time is used."""
     app = FastAPI(title="EMTRA OperatorAPI")
     lock = threading.Lock()            # check and publish of one decision at a time
-    decided: set[uuid.UUID] = set()    # alerts decided by this process
+    decided: dict[uuid.UUID, uuid.UUID] = {}    # alert -> recommendation, decided here
 
     def _latest(alert_id: uuid.UUID) -> StoredRecommendation:
         last = latest(store.recommendations(alert_id))
@@ -66,13 +68,16 @@ def create_app(store: Store, publish: Callable[[Decision], None],
             except Invalid as e:
                 raise HTTPException(422, str(e)) from e
             publish(d)
-            decided.add(d.alert_id)
+            decided[d.alert_id] = d.recommendation_id
         return d.model_dump(mode="json")
 
     @app.get("/ui/alerts/{alert_id}", response_class=HTMLResponse)
     def ui(alert_id: uuid.UUID) -> str:
-        return _page(alert_id, _latest(alert_id), store.has_decision(alert_id)
-                     or alert_id in decided)
+        on = decided.get(alert_id) or store.decided_recommendation(alert_id)
+        rec = shown(store.recommendations(alert_id), on)
+        if rec is None:
+            raise HTTPException(404, f"no recommendation for alert {alert_id}")
+        return _page(alert_id, rec, on is not None)
 
     return app
 
@@ -103,7 +108,8 @@ def _page(alert_id: uuid.UUID, last: StoredRecommendation, decided: bool) -> str
     rows = "".join(_row(c, disabled) for c in sorted(r.candidates, key=lambda c: c.rank))
     kind = ("RESPALDO (sin simular)" if r.fallback
             else f"simulada: {r.replications} réplicas en {r.runtime_s:.2f} s")
-    state = "Esta alerta ya tiene una decisión." if decided else ""
+    state = ("Esta alerta ya tiene una decisión; se muestra la recomendación decidida."
+             if decided else "")
     return f"""<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><title>EMTRA · alerta</title>
 <style>

@@ -39,10 +39,11 @@ class FogStore:
             recommendation_id=r[1], alert_id=r[2], fallback=r[3], runtime_s=r[4],
             replications=r[5], candidates=r[6])) for r in rows]
 
-    def has_decision(self, alert_id: uuid.UUID) -> bool:
+    def decided_recommendation(self, alert_id: uuid.UUID) -> uuid.UUID | None:
         with connect() as c:
-            return c.execute("SELECT 1 FROM decisions WHERE alert_id = %s",
-                             (alert_id,)).fetchone() is not None
+            row = c.execute("SELECT recommendation_id FROM decisions WHERE alert_id = %s",
+                            (alert_id,)).fetchone()
+        return None if row is None else row[0]
 
 
 class Fog:

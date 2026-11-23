@@ -1,5 +1,6 @@
 """WP9 extra tests (not in the spec's list): the world applies a decision (spec 9.2 and review
-addition 2) and the demo-only pause (review addition 5)."""
+addition 2), the demo-only pause (review addition 5) and the page after a decision (review
+addition 6)."""
 
 import threading
 import time
@@ -8,7 +9,11 @@ from datetime import timedelta
 
 import pandas as pd
 import simpy
+from fastapi.testclient import TestClient
 
+from contracts.payloads import Decision
+from services.operator_api.app import create_app
+from services.operator_api.core import InMemoryStore
 from sim.engine import Engine
 from sim.params import load_sim_config
 from sim.world import WorldConfig, WorldControl, load_world_config
@@ -143,3 +148,48 @@ def test_no_pause_when_disabled():
     out = _paused_run(load_world_config(), decide_after_wall_s=None)
     assert out["pauses"] == []
     assert out["wall_s"] < 0.5 + UNTIL_S / SPEED
+
+
+def test_page_shows_decided_recommendation_after_in_flight_request():
+    """Review addition 6: a request already in flight when the operator decided brings a newer
+    recommendation; the page keeps showing the one decided on, and nothing more is accepted.
+    Both when this process took the decision and when the store learnt it from the Monitor."""
+    t_rec, t_now = w.madrid("08:17:30"), w.madrid("08:18")
+    decided = w.recommendation(ALERT, fallback=False, salt="decided")
+    in_flight = w.recommendation(ALERT, fallback=False, salt="in-flight")
+    store, published = InMemoryStore(), []
+    client = TestClient(create_app(store, published.append, lambda: t_now))
+    store.add_recommendation(t_rec, decided)
+
+    def post(rec_id: uuid.UUID, c: TestClient = client):  # noqa: ANN202
+        return c.post("/decisions", json={"alert_id": str(ALERT),
+                                               "recommendation_id": str(rec_id),
+                                               "choice": 1, "operator_id": "op-1"})
+
+    def page_shows(c: TestClient, rec_id: uuid.UUID, other: uuid.UUID) -> bool:
+        page = c.get(f"/ui/alerts/{ALERT}")
+        return page.status_code == 200 and str(rec_id) in page.text and str(other) not in page.text
+
+    assert page_shows(client, decided.recommendation_id, in_flight.recommendation_id)
+    assert post(decided.recommendation_id).status_code == 201
+    store.add_recommendation(t_rec + timedelta(minutes=15), in_flight)   # arrives after deciding
+    assert page_shows(client, decided.recommendation_id, in_flight.recommendation_id)
+    assert post(in_flight.recommendation_id).status_code == 409
+    assert [d.recommendation_id for d in published] == [decided.recommendation_id]
+
+    # a new process (restart): it knows of the decision only through the store
+    (d,) = published
+    store.add_decision(d)
+    fresh: list[Decision] = []
+    client2 = TestClient(create_app(store, fresh.append, lambda: t_now))
+    assert page_shows(client2, decided.recommendation_id, in_flight.recommendation_id)
+    assert "ya tiene una decisión" in client2.get(f"/ui/alerts/{ALERT}").text
+    assert post(decided.recommendation_id, client2).status_code == 409
+    assert fresh == []
+
+    # without a decision the page shows the latest, as before (spec 9.5, point 1)
+    store3 = InMemoryStore()
+    store3.add_recommendation(t_rec, decided)
+    store3.add_recommendation(t_rec + timedelta(minutes=15), in_flight)
+    client3 = TestClient(create_app(store3, [].append, lambda: t_now))
+    assert page_shows(client3, in_flight.recommendation_id, decided.recommendation_id)

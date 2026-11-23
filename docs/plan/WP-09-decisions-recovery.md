@@ -43,6 +43,10 @@ Decididos en revisión antes de empezar el WP; vinculantes como el resto del spe
    - **Retomar el ritmo:** el mundo usa `simpy.rt.RealtimeEnvironment(strict=False)`. Al reanudar, llama a `env.sync()`; si no, el mundo corre sin dormir hasta recuperar el tiempo pausado. Un test unitario comprueba que, tras una pausa, el tiempo simulado no salta.
    - **Temporizadores que cuentan reloj de pared:** revisarlos todos (el presupuesto de la recomendación en el Monitor, los latidos de salud y cualquier otro) y escribir en el REPORT, uno por uno, si la pausa les afecta. Ninguno debe disparar un respaldo ni marcar un servicio como caído por culpa de la pausa.
    - **Si se complica, no se hace.** Si no sale con un cambio pequeño en `sim/world.py` y su test, se deja sin hacer y se explica en el REPORT. No bloquea el WP.
+6. **Recomendaciones después de la decisión** (añadido en la revisión de WP9; cambia el comportamiento de WP8, DEVIATIONS 39).
+   - El Monitor no publica peticiones de recomendación para una alerta que ya tiene decisión, también `declined`. La regla de `rerequest_distance_delta` de WP8 aplica solo a alertas sin decisión. Test unitario.
+   - `v_alert_timeline` une `decisions` por `recommendation_id`, no por `alert_id`: la decisión aparece solo en la fila de la recomendación decidida. `recoveries` se une por `decision_id`.
+   - `GET /ui/alerts/{id}` y el panel de ranking muestran la recomendación decidida si la alerta tiene decisión; si no, la última (corrige el punto 1 para alertas decididas). Cubre la carrera de una petición que ya estaba en vuelo al decidir. Test de aceptación en `test_extra.py`.
 
 Fuera de alcance: autenticación, acciones distintas del hold, frameworks de frontend.
 

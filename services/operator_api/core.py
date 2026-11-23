@@ -7,10 +7,14 @@ Rules (spec 9.1 and 9.5, point 1):
 - the decision refers to the latest recommendation of its alert: greatest event time; at the same
   event time (same request) the simulated recommendation supersedes the fallback, which can only
   have arrived before it;
-- one decision per alert: once an alert has a decision, every further one is a conflict.
+- one decision per alert: once an alert has a decision, every further one is a conflict;
+- the page shows the recommendation decided on if the alert has a decision, else the latest
+  (9.5, point 6: a request already in flight when the operator decided may still bring a newer
+  recommendation).
 """
 
 import uuid
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal, Protocol
@@ -52,11 +56,23 @@ class StoredRecommendation:
 
 class Store(Protocol):
     def recommendations(self, alert_id: uuid.UUID) -> list[StoredRecommendation]: ...
-    def has_decision(self, alert_id: uuid.UUID) -> bool: ...
+    def decided_recommendation(self, alert_id: uuid.UUID) -> uuid.UUID | None:
+        """The recommendation the alert's decision was taken on; None if not decided."""
+        ...
 
 
 def latest(recs: list[StoredRecommendation]) -> StoredRecommendation | None:
     return max(recs, key=lambda s: (s.event_time, not s.recommendation.fallback), default=None)
+
+
+def shown(recs: list[StoredRecommendation],
+          decided: uuid.UUID | None) -> StoredRecommendation | None:
+    """The recommendation to show: the one decided on, if any (and stored), else the latest."""
+    if decided is not None:
+        hit = next((s for s in recs if s.recommendation.recommendation_id == decided), None)
+        if hit is not None:
+            return hit
+    return latest(recs)
 
 
 def make_decision(rec: Recommendation, choice: int | Literal["declined"], operator_id: str,
@@ -76,7 +92,7 @@ def make_decision(rec: Recommendation, choice: int | Literal["declined"], operat
                     operator_id=operator_id, decided_at=decided_at)
 
 
-def decide(body: DecisionBody, store: Store, decided: set[uuid.UUID],
+def decide(body: DecisionBody, store: Store, decided: Mapping[uuid.UUID, uuid.UUID],
            decided_at: datetime) -> Decision:
     """Check the body against the store and the alerts already decided by this process (the
     store learns of a decision only when the Monitor persists it). NotFound: no such
@@ -87,7 +103,7 @@ def decide(body: DecisionBody, store: Store, decided: set[uuid.UUID],
                None)
     if rec is None:
         raise NotFound(f"recommendation {body.recommendation_id} of alert {body.alert_id}")
-    if body.alert_id in decided or store.has_decision(body.alert_id):
+    if body.alert_id in decided or store.decided_recommendation(body.alert_id) is not None:
         raise Conflict(f"alert {body.alert_id} already has a decision")
     last = latest(recs)
     assert last is not None
@@ -102,16 +118,16 @@ class InMemoryStore:
 
     def __init__(self) -> None:
         self._recs: list[StoredRecommendation] = []
-        self._decided: set[uuid.UUID] = set()
+        self._decided: dict[uuid.UUID, uuid.UUID] = {}     # alert -> recommendation
 
     def add_recommendation(self, event_time: datetime, rec: Recommendation) -> None:
         self._recs.append(StoredRecommendation(event_time, rec))
 
     def add_decision(self, d: Decision) -> None:
-        self._decided.add(d.alert_id)
+        self._decided[d.alert_id] = d.recommendation_id
 
     def recommendations(self, alert_id: uuid.UUID) -> list[StoredRecommendation]:
         return [s for s in self._recs if s.recommendation.alert_id == alert_id]
 
-    def has_decision(self, alert_id: uuid.UUID) -> bool:
-        return alert_id in self._decided
+    def decided_recommendation(self, alert_id: uuid.UUID) -> uuid.UUID | None:
+        return self._decided.get(alert_id)
