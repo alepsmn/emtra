@@ -1,6 +1,7 @@
 """Monitor core: arrivals, estimates and watermarks in; band statuses, alerts and
 recommendation requests out."""
 
+import uuid
 from dataclasses import dataclass
 
 import pandas as pd
@@ -71,6 +72,11 @@ class Monitor:
     def on_snapshot(self, snap: RawSnapshot) -> None:
         """Estimates only feed the corridor state; indicators and alerts do not read them."""
         self.tracker.on_snapshot(snap)
+
+    def on_decision(self, alert_id: uuid.UUID) -> None:
+        """A decided alert (also `declined`) gets no further recommendation requests."""
+        if self._requester is not None:
+            self._requester.on_decision(alert_id)
 
     def on_watermark(self, w: Watermark) -> list[BandStatus | Alert | RequestEvent]:
         out: list[BandStatus | Alert | RequestEvent] = []

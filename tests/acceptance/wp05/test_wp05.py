@@ -27,6 +27,7 @@ DATASOURCE = ROOT / "infra" / "grafana" / "provisioning" / "datasources" / "fogs
 DEMO_SH = ROOT / "scripts" / "demo_v1.sh"
 FINGERPRINT = ROOT / "runs" / "demo-v1" / "fingerprint.json"
 RO_DSN = "postgresql://grafana_ro:grafana_ro@localhost:5433/emtra"
+WP9_PANEL_IDS = {10, 11, 12}    # ranking, decision link, timeline (WP9 9.4)
 
 
 # ---------------------------------------------------------------- helpers
@@ -42,7 +43,7 @@ def _dashboard() -> dict:
 
 
 def _queries(d: dict) -> list[tuple[str, str]]:
-    return [(p["title"], t["rawSql"]) for p in d["panels"] for t in p["targets"]]
+    return [(p["title"], t["rawSql"]) for p in d["panels"] for t in p.get("targets", [])]
 
 
 def _known_relations() -> set[str]:
@@ -58,7 +59,10 @@ def _relations_used(sql: str) -> set[str]:
     return set(re.findall(r"\b(?:FROM|JOIN)\s+([a-z_]\w*)\b(?!\s*\()", sql, flags=re.I))
 
 
-def _render(sql: str, line: str = "19", segment: str = "1") -> str:
+NO_ALERT = "00000000-0000-0000-0000-000000000000"
+
+
+def _render(sql: str, line: str = "19", segment: str = "1", alert: str = NO_ALERT) -> str:
     """Replace Grafana macros and variables the way Grafana would for the demo time range."""
     start = "'2026-11-16T06:00:00Z'"
     end = "'2026-11-16T09:00:00Z'"
@@ -66,6 +70,8 @@ def _render(sql: str, line: str = "19", segment: str = "1") -> str:
     sql = sql.replace("$__timeFrom()", start).replace("$__timeTo()", end)
     sql = sql.replace("${line:sqlstring}", f"'{line}'")
     sql = sql.replace("${segment:sqlstring}", f"'{segment}'")
+    # WP9 panels: the alert selected (by default none matches: the query must still run)
+    sql = sql.replace("${alert}", alert)
     assert "$" not in sql, sql
     return sql
 
@@ -77,12 +83,21 @@ def test_dashboard_json_valid():
     assert d["uid"] == "emtra-operator"
     assert d["timezone"] == "Europe/Madrid"
     assert d["refresh"] == "5s"
-    assert {v["name"] for v in d["templating"]["list"]} == {"line", "segment"}
+    # The H4 dashboard (v2 layout) comes first; WP9 9.4 adds the variable `alert` and its
+    # three panels (recommendation ranking, decision link, alert timeline) after it.
+    names = [v["name"] for v in d["templating"]["list"]]
+    assert names[:2] == ["line", "segment"]
+    assert set(names) == {"line", "segment", "alert"}
+    wp9 = [i for i, p in enumerate(d["panels"]) if p["id"] in WP9_PANEL_IDS]
+    assert len(wp9) == len(WP9_PANEL_IDS) and wp9 == list(range(len(d["panels"]) - 3,
+                                                                len(d["panels"])))
     assert {"Estado de la red", "Mapa", "Indicador en el tiempo", "Alertas abiertas", "Salud"} <= {
-        p["title"] for p in d["panels"]
+        p["title"] for p in d["panels"][:wp9[0]]
     }
     known = _known_relations()
     for p in d["panels"]:
+        if p["type"] == "text":                 # a link, no query (WP9)
+            continue
         assert p["targets"], f"panel {p['title']!r} has no query"
         for t in p["targets"]:
             assert t["rawSql"].strip(), p["title"]
@@ -272,10 +287,15 @@ def test_panel_queries_run(demo_runs):
     assert demo_runs[0]["returncode"] == 0, demo_runs[0]["tail"]
     d = _dashboard()
     with psycopg.connect(RO_DSN, autocommit=True) as c:
+        # `alert` takes its first option, as Grafana does on load (WP9 panels; DEVIATIONS 40)
+        (var,) = [v for v in d["templating"]["list"] if v["name"] == "alert"]
+        first = c.execute(var["query"]).fetchone()
+        assert first is not None, "the demo opens an action_required alert"
+        alert = first[0]
         for title, sql in _queries(d):
             for line, segment in (("19", "1"), ("19", "2"), ("170", "1")):
                 t0 = time.perf_counter()
-                rows = c.execute(_render(sql, line, segment)).fetchall()  # type: ignore[call-overload]
+                rows = c.execute(_render(sql, line, segment, alert)).fetchall()  # type: ignore[call-overload]
                 assert time.perf_counter() - t0 < 2, (title, line, segment)
                 if title in {"Indicador en el tiempo", "Puntualidad (OTP)"}:
                     expected = "Puntualidad (OTP)" if line == "170" else "Indicador en el tiempo"

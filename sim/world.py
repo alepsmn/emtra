@@ -1,21 +1,152 @@
 """Live world: the same engine on a real-time SimPy environment, publishing snapshots on MQTT.
 
 python -m sim.world --seed N --speed 60 [--faults faults.yaml] [--start HH:MM] [--hours H]
+
+Decisions (WP9, spec 9.2 and 9.5): the MQTT callbacks only put messages in a queue; a SimPy
+process (`WorldControl.run`) applies them at its next step. A hold decision installs
+`HoldPolicy(**params)` on the chosen line and control point from `decided_at` (or from the step,
+if that is later) until the alert's recovery arrives; `declined` installs nothing. Optional demo
+pause: see config/world.yaml.
 """
 
 import argparse
+import queue
 import signal
+import threading
+import uuid
+from datetime import datetime
 from pathlib import Path
 
+import paho.mqtt.client as mqtt
 import simpy
+from pydantic import BaseModel, ConfigDict
 
-from emtra_common.config import ROOT
+from contracts.envelope import Envelope
+from contracts.payloads import Decision, Recommendation, Recovery
+from contracts.topics import load_topics
+from emtra_common.config import CONFIG_DIR, ROOT, load_model
 from emtra_common.corridor import load_corridor, service_datetime
 from emtra_common.mqtt import connect, make_client
 from sim.engine import Engine
 from sim.faults import load_faults
 from sim.params import load_sim_config
+from sim.policy import BusView, HoldPolicy, StopView
 from sim.run import write_run
+
+
+class WorldConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    control_step_s: float
+    pause_on_recommendation: bool
+    pause_max_wall_s: float
+
+
+def load_world_config() -> WorldConfig:
+    return load_model(CONFIG_DIR / "world.yaml", WorldConfig)
+
+
+class WorldControl:
+    """The control policy of the live world, fed by messages from other threads.
+
+    on_decision / on_recovery / on_recommendation may be called from any thread: they only
+    enqueue. `run` is the SimPy process that applies the queue, one step every
+    `control_step_s`; `hold_seconds` is the ControlPolicy the engine asks.
+    """
+
+    def __init__(self, cfg: WorldConfig, start: datetime) -> None:
+        self.cfg, self.start = cfg, start
+        self._inbox: queue.Queue[tuple[str, object]] = queue.Queue()
+        self._pending: dict[uuid.UUID, tuple[float, HoldPolicy]] = {}   # alert -> (from, hold)
+        self._installed: dict[uuid.UUID, HoldPolicy] = {}
+        self._closed: set[uuid.UUID] = set()      # alerts whose recovery arrived
+        self._recommended: set[uuid.UUID] = set()
+        self._resume = threading.Event()          # demo pause: set by a decision
+        self.pauses: list[str] = []               # why each pause ended: decision | timeout
+
+    # -- any thread ----------------------------------------------------------------------
+    def on_decision(self, d: Decision) -> None:
+        self._inbox.put(("decision", d))
+        self._resume.set()
+
+    def on_recovery(self, alert_id: uuid.UUID) -> None:
+        self._inbox.put(("recovery", alert_id))
+
+    def on_recommendation(self, alert_id: uuid.UUID) -> None:
+        self._inbox.put(("recommendation", alert_id))
+
+    # -- SimPy thread --------------------------------------------------------------------
+    def installed(self) -> dict[uuid.UUID, HoldPolicy]:
+        return dict(self._installed)
+
+    def hold_seconds(self, bus: BusView, stop: StopView, now: float) -> float:
+        return max((p.hold_seconds(bus, stop, now) for p in self._installed.values()),
+                   default=0.0)
+
+    def run(self, env: simpy.Environment):  # noqa: ANN201
+        while True:
+            yield env.timeout(self.cfg.control_step_s)
+            if self._apply(env.now) and self.cfg.pause_on_recommendation:
+                resumed = self._resume.wait(self.cfg.pause_max_wall_s)
+                self.pauses.append("decision" if resumed else "timeout")
+                self._apply(env.now)               # the decision that ended the pause
+                if isinstance(env, simpy.rt.RealtimeEnvironment):
+                    env.sync()                     # resume the pace; do not catch up the pause
+
+    def _apply(self, now: float) -> bool:
+        """Apply the queue; True if the first recommendation of an alert arrived (pause)."""
+        pause = False
+        while True:
+            try:
+                kind, msg = self._inbox.get_nowait()
+            except queue.Empty:
+                break
+            if kind == "decision":
+                assert isinstance(msg, Decision)
+                if (msg.action == "hold" and msg.alert_id not in self._closed
+                        and msg.alert_id not in self._installed):
+                    t = (msg.decided_at - self.start).total_seconds()
+                    self._pending[msg.alert_id] = (t, HoldPolicy(**msg.params))
+            elif kind == "recovery":
+                assert isinstance(msg, uuid.UUID)
+                self._closed.add(msg)
+                self._pending.pop(msg, None)
+                self._installed.pop(msg, None)
+            elif isinstance(msg, uuid.UUID) and msg not in self._recommended:
+                self._recommended.add(msg)
+                self._resume.clear()
+                pause = True
+        for alert_id, (t, hold) in list(self._pending.items()):
+            if t <= now:
+                self._installed[alert_id] = hold
+                del self._pending[alert_id]
+        return pause
+
+
+def _subscribe(ctl: WorldControl, seed: int) -> mqtt.Client:
+    """Clean-session subscriber: the world reacts only to what arrives while it runs."""
+    topics = load_topics()
+    pre = topics.mqtt_prefix
+    filters = {pre + "fog/decisions/": Decision, pre + "fog/recoveries/": Recovery,
+               pre + "fog/recommendations/": Recommendation}
+
+    def on_message(_c: mqtt.Client, _u: object, m: mqtt.MQTTMessage) -> None:
+        for prefix, model in filters.items():
+            if m.topic.startswith(prefix):
+                p = Envelope[model].model_validate_json(m.payload).payload  # type: ignore[valid-type]
+                if isinstance(p, Decision):
+                    ctl.on_decision(p)
+                elif isinstance(p, Recovery):
+                    ctl.on_recovery(p.alert_id)
+                elif isinstance(p, Recommendation):
+                    ctl.on_recommendation(p.alert_id)
+
+    c = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=f"sim-world-{seed}-control",
+                    clean_session=True)
+    c.on_message = on_message
+    c.on_connect = lambda cl, *_: [cl.subscribe(f + "#", qos=1) for f in filters]
+    connect(c)
+    c.loop_start()
+    return c
 
 
 def _raise_interrupt(signum: int, frame: object) -> None:
@@ -50,11 +181,17 @@ def main() -> None:
     eng = Engine(corridor, load_sim_config(), a.seed, faults=specs, env=env, start=start,
                  horizon_s=None if a.hours is None else a.hours * 3600, on_snapshot=publish)
     eng.collector_id = f"sim-{out.name}"
+    ctl = WorldControl(load_world_config(), eng.start)
+    eng.policy = ctl
+    env.process(ctl.run(env))
+    control = _subscribe(ctl, a.seed)
     try:
         eng.run()
     except KeyboardInterrupt:
         pass
     finally:
+        control.loop_stop()
+        control.disconnect()
         client.loop_stop()
         client.disconnect()
         print(write_run(eng, out, "world", specs))

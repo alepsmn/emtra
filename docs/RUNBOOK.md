@@ -115,6 +115,7 @@ No enseñar: el tramo 2 de la línea 19, que oscila por la dispersión natural d
 | `make it` | Integración contra el compose | minutos |
 | `make accept WP=05` | La demo dos veces y que dan lo mismo | ~10 min |
 | `make accept WP=04` | Indicador, detectores y alertas | ~2 min |
+| `make accept WP=09` | Decisión, verificación y lazo cerrado (mundo a 60× hasta las 10:15) | ~4 min |
 
 ## 6. Material para el documento H4
 
@@ -138,6 +139,8 @@ No enseñar: el tramo 2 de la línea 19, que oscila por la dispersión natural d
 | Nada llega a Kafka tras borrar el volumen a mano (`docker compose down -v`) | El outbox del puente conserva sus filas enviadas y por eso ignora los `msg_id` repetidos: borrar `data/bridge` y `data/lake` con el puente y el sink parados (`make demo-v1` ya lo hace) |
 | El mapa sale gris | No hay internet para las teselas; los datos están bien |
 | Todas las recomendaciones salen con `fallback = true` | El ActionPlanner no está vivo (`make up` lo arranca; log en `runs/cloud/action_planner.log`) o el Monitor se lanzó sin `--speed` igual a la del mundo |
+| La página de decisión (<http://localhost:8000/ui/alerts/…>) no abre | La OperatorAPI no está viva (`make up` la arranca; log en `runs/cloud/operator_api.log`) |
+| `POST /decisions` devuelve 409 | La alerta ya tiene decisión, o ha llegado otra recomendación más reciente: recargar la página y decidir sobre la última |
 
 ## 8. Hito 5 (pendiente)
 

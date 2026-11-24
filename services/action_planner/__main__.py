@@ -1,4 +1,5 @@
-"""Live ActionPlanner: Kafka emtra.rec_requests.v1 -> emtra.recommendations.v1
+"""Live ActionPlanner: Kafka emtra.rec_requests.v1 -> emtra.recommendations.v1, and the recovery
+verification (WP9): emtra.decisions.v1 + emtra.status.v1 -> emtra.recoveries.v1
 (python -m services.action_planner [--config PATH]).
 
 The process pool is started and warm before the first request is read: at 60x the budget of a
@@ -12,14 +13,18 @@ import signal
 
 from confluent_kafka import Consumer, KafkaError, Producer
 
+from contracts.envelope import Envelope
+from contracts.payloads import BandStatus, Decision, RecommendationRequest, make_envelope
 from contracts.topics import load_topics
 from emtra_common.clock import SystemClock
 from emtra_common.config import load_infra
 from emtra_common.health import Heartbeat
 from services.action_planner.core import PRODUCER, answer
+from services.action_planner.recovery import RecoveryEvent, tracker_from_config
 from sim.evaluator import load_planner_config, make_pool
 
 REQUESTS, RECOMMENDATIONS = "emtra.rec_requests.v1", "emtra.recommendations.v1"
+DECISIONS, STATUS, RECOVERIES = "emtra.decisions.v1", "emtra.status.v1", "emtra.recoveries.v1"
 log = logging.getLogger("action_planner")
 
 
@@ -43,8 +48,21 @@ def main() -> None:
                          "enable.auto.commit": False, "auto.offset.reset": "earliest"})
     producer = Producer({"bootstrap.servers": bootstrap, "enable.idempotence": True,
                          "acks": "all", "linger.ms": 0})
-    consumer.subscribe([REQUESTS])
-    stats = {"requests": 0, "answered": 0, "unanswered": 0}
+    consumer.subscribe([REQUESTS, DECISIONS, STATUS])
+    tracker = tracker_from_config()
+    stats = {"requests": 0, "answered": 0, "unanswered": 0, "decisions": 0, "recoveries": 0}
+
+    def emit(events: list[RecoveryEvent]) -> None:
+        for ev in events:
+            r = ev.recovery
+            env = make_envelope("emtra.recovery", r, producer=PRODUCER, produced_at=clock.now(),
+                                event_time=ev.event_time, correlation_id=r.alert_id)
+            producer.produce(RECOVERIES, value=env.model_dump_json().encode(),
+                             key=topics.kafka_key(RECOVERIES, alert_id=r.alert_id))
+            producer.flush(10)
+            stats["recoveries"] += 1
+            log.info("recovery of decision %s: %s", r.decision_id, r.status)
+
     hb = Heartbeat(PRODUCER, lambda: dict(stats))
     hb.start()
     log.info("action_planner ready (%d workers)", cfg.workers)
@@ -59,8 +77,16 @@ def main() -> None:
                     log.warning("kafka consumer: %s", m.error())
                 continue
             try:
-                msg_id = json.loads(m.value())["msg_id"]
-                if msg_id not in seen:
+                if m.topic() == STATUS:
+                    emit(tracker.on_status(
+                        Envelope[BandStatus].model_validate_json(m.value()).payload))
+                elif m.topic() == DECISIONS:
+                    stats["decisions"] += 1
+                    emit(tracker.on_decision(
+                        Envelope[Decision].model_validate_json(m.value()).payload))
+                elif (msg_id := json.loads(m.value())["msg_id"]) not in seen:
+                    tracker.on_request(
+                        Envelope[RecommendationRequest].model_validate_json(m.value()).payload)
                     seen.add(msg_id)
                     stats["requests"] += 1
                     env = answer(m.value(), pool, cfg, clock)
@@ -69,6 +95,7 @@ def main() -> None:
                         log.info("request %s: no complete batch within the budget", msg_id)
                     else:
                         r = env.payload
+                        tracker.on_recommendation(r)
                         producer.produce(RECOMMENDATIONS, value=env.model_dump_json().encode(),
                                          key=topics.kafka_key(RECOMMENDATIONS,
                                                               alert_id=r.alert_id))

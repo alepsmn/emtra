@@ -1,0 +1,4 @@
+# OperatorAPI (F11, WP9): where the decision page and endpoints listen (local only, no auth).
+host: 127.0.0.1
+port: 8000
+publish_timeout_s: 10   # wait this long for the broker to acknowledge a decision (QoS 1)

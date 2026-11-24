@@ -4,9 +4,9 @@ Documento de trabajo del segundo incremento. **No se pega todavía.** Se escribe
 
 > Notas en español entre `>`: instrucciones para vosotros. Texto en inglés: para pegar. Numeración de tablas provisional (`Table H5-n`); se fija al montar el documento final.
 >
-> **Estado a 21-nov:** WP7 (nube) y WP8 (ranking de acciones) hechos y mezclados. WP9–WP13 pendientes: sus secciones son huecos con lo que deben contener.
+> **Estado a 23-nov:** WP7 (nube) y WP8 (ranking de acciones) hechos y mezclados; WP9 (decisión y recuperación) hecho, en revisión. WP10–WP13 pendientes: sus secciones son huecos con lo que deben contener.
 >
-> **Fuente de las cifras:** `docs/plan/reports/WP-07-REPORT.md`, `WP-08-REPORT.md` y `docs/DEVIATIONS.md` (filas 31–36). Son resultados de tests de aceptación, **no** de la validación final: los KPIs K9–K16 se miden en WP12 (E3–E5) y sustituyen a estas cifras donde coincidan.
+> **Fuente de las cifras:** `docs/plan/reports/WP-07-REPORT.md`, `WP-08-REPORT.md`, `WP-09-REPORT.md` y `docs/DEVIATIONS.md` (filas 31–39). Son resultados de tests de aceptación, **no** de la validación final: los KPIs K9–K16 se miden en WP12 (E3–E5) y sustituyen a estas cifras donde coincidan.
 
 ---
 
@@ -30,8 +30,10 @@ Documento de trabajo del segundo incremento. **No se pega todavía.** Se escribe
 | The ReliabilityMonitor consumes derived arrivals (Table 47) | It also reads the snapshots, to describe where each bus is when it requests a recommendation | The cloud does not read the fog store; the request must carry the state |
 | Daganzo's headway-based holding as fallback (D5) | Simplified forward-headway rule: hold = clip(α·(H − h), 0, hold_max) at a control point | Smallest rule that keeps the idea; parameters in configuration |
 | Evaluation model fitted independently of the observed world (§5.8) | The ActionPlanner evaluates with the same model that generates the simulated world | Follows from the synthetic corridor. Declared limitation: the measured damping is optimistic |
+| The fog asks for a new recommendation whenever the alert's distance to the range moves | Once an alert has a decision (declined included) no further recommendation is requested; the page and the dashboard show the recommendation decided on | After the decision the loop is verifying: a new ranking would offer actions that will not be taken |
+| The world keeps running while the operator decides; the fallback covers a late answer | Demo-only option: the simulated world pauses at the first recommendation of an alert until a decision arrives (at most 5 minutes), then resumes without a jump in simulated time; off by default | At 60× a band lasts 15 s: in a recorded demo the operator would have no time to read the ranking |
 
-> Si WP9–WP12 añaden filas a `DEVIATIONS.md`, pasarlas aquí con el mismo formato.
+> Si WP9–WP12 añaden filas a `DEVIATIONS.md`, pasarlas aquí con el mismo formato. De WP9 van las filas 37 y 39; la 38 (el mundo se suscribe a recuperaciones) y la 40 (test de aceptación de WP5) son detalle de implementación.
 
 ---
 
@@ -78,7 +80,26 @@ Documento de trabajo del segundo incremento. **No se pega todavía.** Se escribe
 
 ### 6.7. Decision and recovery (F11)
 
-> Hueco: WP9. Debe contener: la página de decisión del operador (candidatos, D con su intervalo, marca de respaldo; un botón por candidato y rechazar); el mundo aplica el hold desde la hora de la decisión; la verificación de la recuperación (dos bandas seguidas dentro del rango u horizonte de 90 min); la decisión rechazada también genera recuperación (el caso "no acción" observado); la línea temporal alerta → recomendación → decisión → recuperación en el dashboard. Si se adopta el modo de demo que pausa el mundo hasta la decisión, decir que es solo de demo y que en operación rige el respaldo.
+**The operator decides on the ranking; the decision is recorded once.** For each "action required" alert the operator opens a minimal page with the candidates of the recommendation: action and control point, excess wait A, damping D with its 95 % interval, recovery time, and a mark when the recommendation is the fallback (not simulated). There is one button per candidate and one to decline. A decision is accepted only on the latest recommendation of the alert and only once per alert; any other attempt is rejected. Its time is event time: the fog's latest watermark.
+
+**The world applies the decision.** The decision travels to the simulated world, which installs the chosen hold on the chosen line and control point from the time of the decision, and removes it when the verification of that alert ends. A declined decision installs nothing.
+
+**The recovery is verified on observed data.** From the decision on, the ActionPlanner follows the band status of the alerted line and segment. The alert is *recovered* at the start of the first of two consecutive bands inside the range (the rule that closes an alert); if that does not happen within 90 minutes of event time, it is *not recovered within the horizon*. A declined decision is verified in the same way: it is the observed case of no action. Each verification carries the simulated damping of the chosen candidate, so the dashboard shows, per alert, what was expected and what happened. Once an alert has a decision, the fog asks for no further recommendation for it.
+
+**The recovery time has a floor.** The first band considered starts at or after the decision, so `recovery_time_s` is at least the time to the next band boundary: with a decision at 08:18, the minimum is 12 minutes.
+
+| Event (demo scenario: seed 42, high dispatch delay on line 19 at 08:00, world at 60×) | Event time | From the alert |
+|---|---|---|
+| Alert "action required", line 19, segment 1 | 08:15 | 0 |
+| Simulated recommendation (30 replications) | 08:15 | 0 min |
+| Decision: hold at S08 (rank 1, simulated D = 0.139) | 08:18 | 3 min |
+| Recovered (two consecutive bands inside the range from 08:30) | 08:30 | 15 min (12 min from the decision) |
+
+*Table H5-3. Timeline of the demo alert (`v_alert_timeline`).*
+
+The world held six buses at S08, 407 s in total, between 08:20 and 09:02. **This recovery cannot be attributed to the hold.** The segment was already inside the range in the first full band after the decision, and the dispatch delay of this scenario is transient: the segment would have returned on its own. The case without action is not observable in the same world (H3 §2.2); the effect of the hold is measured by the simulated damping, and in the validation by E3.
+
+> Modo pausa de demo (`pause_on_recommendation`, por defecto apagado; DEVIATIONS 37): solo para grabar la demo; en operación rige el respaldo. No se ha probado aún con el mundo vivo (REPORT WP9).
 
 ### 6.8. Estimate accuracy (F4) and passenger interval (F12)
 

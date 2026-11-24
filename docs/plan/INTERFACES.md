@@ -131,9 +131,9 @@ Solo diseño (modelo pydantic sí, sin productor ni topic activo): `emtra.passen
 | `fog/status/{line_id}/{direction_id}/{segment_id}` | band_status | Monitor | Bridge, PassengerInfo | **sí** | `emtra.status.v1` |
 | `fog/alerts/{line_id}/{direction_id}` | alert | Monitor | Bridge | no | `emtra.alerts.v1` |
 | `fog/rec_requests/{alert_id}` | recommendation_request | Monitor | Bridge | no | `emtra.rec_requests.v1` |
-| `fog/recommendations/{alert_id}` | recommendation | Bridge (desde Kafka) / Monitor (respaldo) | Monitor | no | ← `emtra.recommendations.v1` |
-| `fog/decisions/{alert_id}` | decision | OperatorAPI | Monitor, Bridge, World | no | `emtra.decisions.v1` |
-| `fog/recoveries/{alert_id}` | recovery | Bridge (desde Kafka) | Monitor | no | ← `emtra.recoveries.v1` |
+| `fog/recommendations/{alert_id}` | recommendation | Bridge (desde Kafka) / Monitor (respaldo) | Monitor, World (solo la pausa de demo, WP9) | no | ← `emtra.recommendations.v1` |
+| `fog/decisions/{alert_id}` | decision | OperatorAPI | Monitor (la guarda y deja de pedir recomendaciones para esa alerta, WP9), Bridge, World | no | `emtra.decisions.v1` |
+| `fog/recoveries/{alert_id}` | recovery | Bridge (desde Kafka) | Monitor, World (retira el hold, WP9) | no | ← `emtra.recoveries.v1` |
 | `calibration/current` | calibration | Bridge (desde Kafka) | PassengerInfo | **sí** | ← `emtra.calibration.v1` |
 
 ### Kafka (1 partición por topic; clave entre paréntesis)
@@ -158,7 +158,7 @@ cloud→fog: `emtra.recommendations.v1`, `emtra.recoveries.v1` (alert_id), `emtr
 | `calibration_cells` | celdas de la calibración vigente | PassengerInfo |
 | `service_health` | service PK, status, updated_at, metrics JSONB | cada servicio (latido cada 10 s, reloj de pared permitido) |
 
-Vistas para Grafana: `v_line_status_latest`, `v_open_alerts`, `v_alert_timeline` (alerta → recomendación → decisión → recuperación por `alert_id`).
+Vistas para Grafana: `v_line_status_latest`, `v_open_alerts`, `v_alert_timeline` (alerta → recomendación → decisión → recuperación: una fila por recomendación de la alerta; `decisions` se une por `recommendation_id` y `recoveries` por `decision_id`, así que la decisión aparece solo en la fila de la recomendación decidida; migración `007`, WP9 9.5.6).
 
 Carga inicial: `python -m emtra_common.reference load` (stops + schedule), la ejecuta `make up`.
 

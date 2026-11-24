@@ -1,0 +1,7 @@
+# Live world (sim/world.py), WP9: how it receives decisions, and the demo-only pause.
+control_step_s: 1               # simulated seconds between two looks at the decision queue
+# Demo only (spec 9.5, point 5): stop the world when the first recommendation of an alert arrives
+# so that the operator can click at 60x; resume on its decision or after pause_max_wall_s of wall
+# clock. Off in operation, where the fallback rules.
+pause_on_recommendation: false
+pause_max_wall_s: 300
