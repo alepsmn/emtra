@@ -12,11 +12,12 @@ import logging
 import signal
 import sqlite3
 import threading
+from collections.abc import Callable
 from functools import partial
 from pathlib import Path
 
 import paho.mqtt.client as mqtt
-from confluent_kafka import Consumer, KafkaError, Producer
+from confluent_kafka import Consumer, KafkaError, KafkaException, Producer
 
 from contracts.topics import load_topics
 from emtra_common import mqtt as emqtt
@@ -91,14 +92,38 @@ class Intake:
 class Sender:
     """fog -> cloud, Kafka side: outbox rows to Kafka, in order, until all are confirmed."""
 
-    def __init__(self, cfg: BridgeConfig, outbox: Outbox, bootstrap: str) -> None:
+    def __init__(self, cfg: BridgeConfig, outbox: Outbox, bootstrap: str,
+                 producer_factory: Callable = Producer) -> None:
         self.cfg, self.outbox = cfg, outbox
-        self.producer = Producer({"bootstrap.servers": bootstrap, "enable.idempotence": True,
-                                  "acks": "all"})
+        self.new_producer = partial(producer_factory, {
+            "bootstrap.servers": bootstrap, "enable.idempotence": True, "acks": "all",
+            "error_cb": self._producer_error,
+        })
+        self.producer_restarts = 0
+        self.producer = self.new_producer()
         self.handed_upto = 0      # rowid of the last row given to the producer
         self.in_flight = 0
         self.confirmed: list[str] = []
         self.failed = False
+
+    @staticmethod
+    def _producer_error(err: KafkaError) -> None:
+        # librdkafka serves this callback inside poll/flush. Unwind before destroying the handle.
+        if err.fatal() or err.code() == KafkaError._FATAL:
+            raise KafkaException(err)
+        log.warning("Kafka producer: %s", err)
+
+    def _discard_fatal(self, exc: KafkaException) -> None:
+        err = exc.args[0]
+        # produce() can report the local _FATAL code without setting the fatal flag.
+        if not err.fatal() and err.code() != KafkaError._FATAL:
+            raise exc
+        log.error("Discarding Kafka producer after fatal error: %s", err)
+        self.producer.purge(blocking=False)
+        # Producer.close() flushes. Release the handle without waiting for delivery.
+        del self.producer
+        self._record()
+        self.handed_upto, self.in_flight, self.failed = 0, 0, False
 
     def _delivered(self, msg_id: str, err: KafkaError | None, _msg: object) -> None:
         self.in_flight -= 1
@@ -109,8 +134,18 @@ class Sender:
 
     def step(self, wait_s: float) -> None:
         """One cycle: hand over a batch, serve delivery callbacks, record confirmations."""
+        try:
+            self._send_batch(wait_s)
+        except KafkaException as exc:
+            self._discard_fatal(exc)
+            self.producer = self.new_producer()
+            self.producer_restarts += 1
+
+    def _send_batch(self, wait_s: float) -> None:
         if self.failed:    # a delivery gave up: let the rest settle, then resend what is unsent
-            self.producer.flush()
+            if self.producer.flush(wait_s):
+                self._record()
+                return
             self._record()
             self.handed_upto, self.in_flight, self.failed = 0, 0, False
         room = min(self.cfg.batch_size, self.cfg.max_in_flight - self.in_flight)
@@ -132,7 +167,11 @@ class Sender:
             self.outbox.mark_sent(done)
 
     def close(self) -> None:
-        self.producer.flush(10)
+        try:
+            self.producer.flush(10)
+        except KafkaException as exc:
+            self._discard_fatal(exc)
+            return
         self._record()
 
 
@@ -192,7 +231,8 @@ def main() -> None:
 
     def metrics() -> dict:
         with sqlite3.connect(path, timeout=30) as c:   # heartbeat thread: its own connection
-            return {"outbox_depth": Outbox(c).depth()}
+            return {"outbox_depth": Outbox(c).depth(),
+                    "producer_restarts": sender.producer_restarts}
 
     hb = Heartbeat(PRODUCER, metrics)
     hb.start()
