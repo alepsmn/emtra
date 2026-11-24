@@ -1,4 +1,4 @@
-.PHONY: setup lint test it accept up down demo-v1 baseline experiments demo-final dbt calibrate it-resilience docs
+.PHONY: check-live-processes setup lint test it accept up down demo-v1 baseline experiments demo-final dbt calibrate it-resilience docs
 
 COMPOSE = docker compose -f infra/docker-compose.yml
 
@@ -13,7 +13,10 @@ lint:
 test:
 	uv run pytest tests/unit tests/acceptance -q -m "not integration"
 
-it:
+check-live-processes:
+	@python3 scripts/check_live_processes.py
+
+it: check-live-processes
 	$(COMPOSE) up -d --wait --wait-timeout 90
 	uv run pytest tests -q -m integration
 
@@ -32,7 +35,7 @@ down:
 	scripts/demo_v1.sh stop
 	$(COMPOSE) down
 
-demo-v1:
+demo-v1: check-live-processes
 	scripts/demo_v1.sh
 
 # ingestor grace, detector baseline, its residuals (+ hash) and the tuned L, h, z_max: always
