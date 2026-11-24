@@ -4,9 +4,9 @@ Documento de trabajo del segundo incremento. **No se pega todavía.** Se escribe
 
 > Notas en español entre `>`: instrucciones para vosotros. Texto en inglés: para pegar. Numeración de tablas provisional (`Table H5-n`); se fija al montar el documento final.
 >
-> **Estado a 23-nov:** WP7 (nube) y WP8 (ranking de acciones) hechos y mezclados; WP9 (decisión y recuperación) hecho, en revisión. WP10–WP13 pendientes: sus secciones son huecos con lo que deben contener.
+> **Estado a 24-nov:** WP7–WP9 integrados en main. WP10 (precisión F4) en revisión. Quedan WP11–WP13.
 >
-> **Fuente de las cifras:** `docs/plan/reports/WP-07-REPORT.md`, `WP-08-REPORT.md`, `WP-09-REPORT.md` y `docs/DEVIATIONS.md` (filas 31–39). Son resultados de tests de aceptación, **no** de la validación final: los KPIs K9–K16 se miden en WP12 (E3–E5) y sustituyen a estas cifras donde coincidan.
+> **Fuente de las cifras:** `docs/plan/reports/WP-07-REPORT.md`, `WP-08-REPORT.md`, `WP-09-REPORT.md`, `WP-10-REPORT.md` y `docs/DEVIATIONS.md` (filas 31–41). WP7–WP9 aportan pruebas de aceptación. La sección 6.8 incorpora la validación de K12 sobre los diez días de E1 y la medida F4 en las ejecuciones E2 con fallo. WP12 incorporará E3–E5.
 
 ---
 
@@ -32,6 +32,7 @@ Documento de trabajo del segundo incremento. **No se pega todavía.** Se escribe
 | Evaluation model fitted independently of the observed world (§5.8) | The ActionPlanner evaluates with the same model that generates the simulated world | Follows from the synthetic corridor. Declared limitation: the measured damping is optimistic |
 | The fog asks for a new recommendation whenever the alert's distance to the range moves | Once an alert has a decision (declined included) no further recommendation is requested; the page and the dashboard show the recommendation decided on | After the decision the loop is verifying: a new ranking would offer actions that will not be taken |
 | The world keeps running while the operator decides; the fallback covers a late answer | Demo-only option: the simulated world pauses at the first recommendation of an alert until a decision arrives (at most 5 minutes), then resumes without a jump in simulated time; off by default | At 60× a band lasts 15 s: in a recorded demo the operator would have no time to read the ranking |
+| F4 classifies an estimate without an arrival in its matching window as never fulfilled (§3.4) | Only estimates whose whole window fits before the last input poll contribute to accuracy. Each cell reports censored estimates separately | On clean seed 3000 all 182 unmatched estimates had incomplete follow-up |
 
 > Si WP9–WP12 añaden filas a `DEVIATIONS.md`, pasarlas aquí con el mismo formato. De WP9 van las filas 37 y 39; la 38 (el mundo se suscribe a recuperaciones) y la 40 (test de aceptación de WP5) son detalle de implementación.
 
@@ -103,7 +104,20 @@ The world held six buses at S08, 407 s in total, between 08:20 and 09:02. **This
 
 ### 6.8. Estimate accuracy (F4) and passenger interval (F12)
 
-> Hueco: WP10 y WP11. F4: MAE de las estimaciones por banda de horizonte, separando días limpios y con fallo (K3 sobrerreporta nunca cumplidas con fallo; ver 7.4 de H4). F12: intervalo conformal al 90 % por celda, calibrado con semillas 2000–2019 y evaluado con 3000+, API `GET /arrival`.
+F4 pairs each estimate with the first subsequent arrival of the same bus at the same stop on the same line, including an arrival at the poll instant. The window ends 30 minutes after the predicted arrival. An estimate contributes to the metrics only when the last input poll reaches that deadline. For fulfilled estimates, a positive signed error means that the bus arrived later than predicted. The cloud model and the pandas reference produced identical counts, errors and shares in all 12 cells of the one-hour acceptance run.
+
+| Prediction horizon (min) | Line 19 MAE (s) | Corridor MAE, derived arrivals (s) | Corridor MAE, true arrivals (s) | K12 absolute difference (s) |
+|---|---:|---:|---:|---:|
+| 0–3 | 20.196 | 20.339 | 18.770 | 1.569 |
+| 3–6 | 33.546 | 34.280 | 33.369 | 0.912 |
+| 6–12 | 50.234 | 51.382 | 50.815 | 0.567 |
+| 12–30 | 64.575 | 64.860 | 64.530 | 0.329 |
+
+*Table H5-4. Estimate accuracy across ten clean validation days (E1). Each MAE pools fulfilled estimates over the ten runs. K12 meets the 5 s target in all four bands.*
+
+E1 had 616,584 evaluable estimates, all fulfilled, and 15,632 censored estimates. Across the 116 stored E2 fault runs, the largest never-fulfilled share was 1,913 of 1,484,612 evaluable estimates (0.129%) during high-severity blocked segments. High-severity breakdowns had 222 of 247,278 (0.090%). These shares count individual forecasts. An Ingestor disappearance can affect multiple forecasts for the same bus.
+
+> Tabla completa por horizonte y grupo de banda, figura y desglose E2 por tipo y severidad en `experiments/reports/f4.md`. En 7.3 se incorpora K12 de E1 desde esta tabla. Hueco WP11: intervalo conformal al 90 % por celda, calibrado con semillas 2000–2019 y evaluado con 3000+, API `GET /arrival`.
 
 ### 6.4 (demonstration) — sustituir al cerrar H5
 
