@@ -16,6 +16,7 @@ import pandas as pd
 from pydantic import BaseModel, ConfigDict
 from scipy.stats import norm
 
+from analytics.f4 import band_config, estimate_outcomes
 from contracts.payloads import Arrival, BandStatus, Watermark
 from emtra_common.corridor import load_corridor
 from emtra_common.rng import rng
@@ -270,6 +271,26 @@ def k8(runs: list[Path], p: Params) -> Result:
                 false_alerts_shewhart=float(fs.sum() / ds.sum()) if len(fs) else None)
 
 
+def k12(runs: list[Path], p: Params) -> Result:
+    """Worst horizon gap between pooled MAEs; retain both populations and MAEs per band."""
+    bands = [label for _, _, label in band_config().horizon_bands]
+    cells = pd.DataFrame(index=pd.Index(bands, name="horizon_band"))
+    for source, file in [("derived", "arrivals"), ("truth", "truth_arrivals")]:
+        totals = pd.DataFrame(0.0, index=cells.index, columns=["sum", "count"])
+        for run in runs:
+            estimates = pd.read_parquet(run / "estimates.parquet")
+            arrivals = pd.read_parquet(run / f"{file}.parquet")
+            rows = estimate_outcomes(estimates, arrivals)
+            errors = rows.error_s.abs().groupby(rows.horizon_band).agg(["sum", "count"])
+            totals = totals.add(errors, fill_value=0)
+        cells[f"n_{source}"] = totals["count"].astype(int)
+        cells[f"mae_{source}_s"] = totals["sum"] / totals["count"].where(totals["count"] > 0)
+    cells["delta_s"] = (cells.mae_derived_s - cells.mae_truth_s).abs()
+    worst = float(cells.delta_s.max()) if cells.delta_s.notna().all() else None
+    return _res(worst, None, int(cells.n_derived.sum()),
+                by_horizon=cells.reset_index().to_dict("records"))
+
+
 def k17(runs: list[Path], p: Params) -> Result:
     num, den = _per_run_rates(runs, p, "hour", action_only=True)
     return _res(float(num.sum() / den.sum()) if len(num) else None,
@@ -277,7 +298,7 @@ def k17(runs: list[Path], p: Params) -> Result:
 
 
 KPI_FUNCS: dict[str, Fn] = {"K1": k1, "K2": k2, "K3": k3, "K4": k4, "K5": k5, "K6": k6,
-                            "K7": k7, "K8": k8, "K17": k17}
+                            "K7": k7, "K8": k8, "K12": k12, "K17": k17}
 
 
 # ---- detection matrix and delays (report) --------------------------------------------------

@@ -27,5 +27,7 @@ kpis:
        op: "<=", target: 1, unit: "alerts"}
   K8: {name: "Recall EWMA+CUSUM minus Shewhart at the same ARL0", experiments: [E2],
        op: ">=", target: 0, unit: "recall difference"}
+  K12: {name: "Largest absolute difference of derived and true MAE across horizon bands",
+        experiments: [E1], op: "<=", target: 5, unit: "s"}
   K17: {name: "action_required alerts per service hour", experiments: [E2],
         op: "<=", target: 2, unit: "alerts/h"}
