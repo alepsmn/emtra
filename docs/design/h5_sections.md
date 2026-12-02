@@ -115,7 +115,7 @@ F4 pairs each estimate with the first subsequent arrival of the same bus at the 
 
 *Table H5-4. Estimate accuracy across ten clean validation days (E1). Each MAE pools fulfilled estimates over the ten runs. K12 meets the 5 s target in all four bands.*
 
-E1 had 616,584 evaluable estimates, all fulfilled, and 15,632 censored estimates. Across the 116 stored E2 fault runs, the largest never-fulfilled share was 1,913 of 1,484,612 evaluable estimates (0.129%) during high-severity blocked segments. High-severity breakdowns had 222 of 247,278 (0.090%). These shares count individual forecasts. An Ingestor disappearance can affect multiple forecasts for the same bus.
+E1 had 616,584 evaluable estimates, all fulfilled, and 15,632 censored estimates. Across the 92 fault runs defined by the E2 scenario, the largest never-fulfilled share was 1,474 of 1,236,908 evaluable estimates (0.119%) during high-severity blocked segments. High-severity breakdowns had 222 of 247,278 (0.090%). These shares count individual forecasts. An Ingestor disappearance can affect multiple forecasts for the same bus.
 
 > Tabla completa por horizonte y grupo de banda, figura y desglose E2 por tipo y severidad en `experiments/reports/f4.md`. En 7.3 se incorpora K12 de E1 desde esta tabla. Hueco WP11: intervalo conformal al 90 % por celda, calibrado con semillas 2000–2019 y evaluado con 3000+, API `GET /arrival`.
 

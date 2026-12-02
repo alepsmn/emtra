@@ -1,6 +1,5 @@
-"""Write the F4 report from the ten E1 runs and the fault runs present under runs/e2_*."""
+"""Write the F4 report from the E1 clean days and the fault runs defined by the E2 scenario."""
 
-import json
 from pathlib import Path
 
 import matplotlib
@@ -9,9 +8,17 @@ import pandas as pd
 from analytics.f4 import band_config, estimate_outcomes, f4_metrics
 from experiments.kpis import k12
 from experiments.report import OPS, load_kpi_config
-from experiments.runner import RUNS_ROOT, SCENARIOS, expand, load_scenario, run_one
+from experiments.runner import RUNS_ROOT, SCENARIOS, RunSpec, expand, load_scenario, run_one
 
 REPORTS = Path(__file__).parent / "reports"
+
+
+def _ensure_run(spec: RunSpec, root: Path, *extra_inputs: str) -> Path:
+    run = root / spec.run_id
+    inputs = ("estimates.parquet", "arrivals.parquet", *extra_inputs)
+    if all((run / name).is_file() for name in inputs):
+        return run
+    return run_one(spec, root, use_cache=False)
 
 
 def _read(run: Path) -> pd.DataFrame:
@@ -52,10 +59,7 @@ def write_report(root: Path = RUNS_ROOT, out: Path = REPORTS) -> Path:
     line19 = []
     clean = []
     for spec in expand(load_scenario(SCENARIOS / "e1_normal.yaml")):
-        run = root / spec.run_id
-        inputs = ["estimates.parquet", "arrivals.parquet", "truth_arrivals.parquet"]
-        if not all((run / name).is_file() for name in inputs):
-            run = run_one(spec, root, use_cache=False)
+        run = _ensure_run(spec, root, "truth_arrivals.parquet")
         e1.append(run)
         rows = _read(run)
         clean.append({"muestra": "E1", **_counts(rows)})
@@ -63,15 +67,12 @@ def write_report(root: Path = RUNS_ROOT, out: Path = REPORTS) -> Path:
                                                        "error_s", "within_tolerance"]])
 
     faults = []
-    fault_scenarios = set()
-    for manifest in sorted(root.glob("e2_*/manifest.json")):
-        metadata = json.loads(manifest.read_text())
-        events = metadata["faults"]
-        if events:
-            fault, = events
-            fault_scenarios.add((metadata["root_seed"], json.dumps(fault, sort_keys=True)))
+    for spec in expand(load_scenario(SCENARIOS / "e2_detection.yaml")):
+        if spec.faults:
+            fault, = spec.faults
+            run = _ensure_run(spec, root)
             faults.append({"type": fault["type"], "severity": fault["severity"],
-                           **_counts(_read(manifest.parent))})
+                           **_counts(_read(run))})
 
     bands = band_config()
     horizons = [name for _, _, name in bands.horizon_bands]
@@ -88,13 +89,9 @@ def write_report(root: Path = RUNS_ROOT, out: Path = REPORTS) -> Path:
     accuracy["resultado"] = ["N/A" if pd.isna(x) else
                              "PASS" if OPS[target.op](x, target.target) else "FAIL"
                              for x in accuracy.delta_s]
-    fault_table = "No hay ejecuciones E2 con fallo en los datos de entrada."
-    if faults:
-        grouped = _population(faults, ["type", "severity"])
-        grouped["severity"] = pd.Categorical(grouped.severity, ["low", "medium", "high"],
-                                             ordered=True)
-        fault_table = grouped.sort_values(["type", "severity"]).to_markdown(
-            index=False, floatfmt=".6f")
+    grouped = _population(faults, ["type", "severity"])
+    grouped["severity"] = pd.Categorical(grouped.severity, ["low", "medium", "high"], ordered=True)
+    fault_table = grouped.sort_values(["type", "severity"]).to_markdown(index=False, floatfmt=".6f")
     text = [
         "# F4 — Precisión de las estimaciones", "",
         "## Línea 19 en los diez días limpios de E1", "",
@@ -116,10 +113,9 @@ def write_report(root: Path = RUNS_ROOT, out: Path = REPORTS) -> Path:
         "### E1 · días limpios", "",
         _population(clean, ["muestra"]).to_markdown(index=False, floatfmt=".6f"), "",
         "### E2 · ejecuciones con fallo", "",
-        f"Se incluyen las {len(faults)} ejecuciones con fallo presentes en `runs/e2_*`, "
-        "clasificadas por el tipo y la severidad de su manifiesto. Cada cuota usa la suma "
-        f"de los recuentos del grupo. Hay {len(fault_scenarios)} combinaciones distintas de "
-        "semilla y configuración del fallo. Las repeticiones cuentan como ejecuciones.",
+        f"Se incluyen las {len(faults)} ejecuciones con fallo definidas en "
+        "`experiments/scenarios/e2_detection.yaml`. Cada cuota divide el total de nunca "
+        "cumplidas por el total de evaluables del mismo tipo y severidad.",
         "", fault_table, "",
         "E1 y E2 usan semillas de validación. Se aplicaron los parámetros fijados en el spec.", ""]
     path = out / "f4.md"
