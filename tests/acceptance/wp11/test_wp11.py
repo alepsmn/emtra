@@ -127,3 +127,33 @@ def test_coverage_population_and_clipped_width():
     assert scored.width_s.tolist() == [14] * 4
     assert scored.single_width_s.tolist() == [10] * 4
     assert scored.single_covered.tolist() == [False, True, True, False]
+
+
+def test_recalibration_in_same_second_has_new_message_id(tmp_path, monkeypatch):
+    from analytics import calibrate
+    from contracts.envelope import Envelope
+    from emtra_common.clock import ManualClock
+
+    clock = ManualClock(T0)
+    envelopes = []
+
+    class Producer:
+        def __init__(self, _config):
+            pass
+
+        def produce(self, topic, key, value, on_delivery):
+            envelopes.append(Envelope[Calibration].model_validate_json(value))
+            on_delivery(None, None)
+
+        def flush(self, timeout):
+            return 0
+
+    monkeypatch.setattr(calibrate, "RUNS_ROOT", tmp_path)
+    monkeypatch.setattr(calibrate, "SystemClock", lambda: clock)
+    monkeypatch.setattr(calibrate, "Producer", Producer)
+    monkeypatch.setattr(calibrate.time, "sleep", clock.advance)
+    fit = calibrate.Fit(0.1, [], None, 0)
+    first, second = calibrate.publish(fit), calibrate.publish(fit)
+    assert first.version == int(first.valid_from.timestamp())
+    assert second.version == int(second.valid_from.timestamp()) == first.version + 1
+    assert envelopes[0].msg_id != envelopes[1].msg_id
