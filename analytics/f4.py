@@ -28,6 +28,12 @@ def band_config() -> BandsConfig:
     return load_model(CONFIG_DIR / "bands.yaml", BandsConfig)
 
 
+def prediction_horizon(tau_s: float) -> str | None:
+    """F4 and F12 include the upper limit of the final horizon band."""
+    _, last_upper, last_label = band_config().horizon_bands[-1]
+    return last_label if tau_s == last_upper else horizon_band(tau_s)
+
+
 def estimate_outcomes(estimates_df: pd.DataFrame, arrivals_df: pd.DataFrame) -> pd.DataFrame:
     """Find the first arrival at or after each poll, then check its observation window.
 
@@ -46,10 +52,7 @@ def estimate_outcomes(estimates_df: pd.DataFrame, arrivals_df: pd.DataFrame) -> 
     bands = band_config()
     out["service_day"] = poll.dt.tz_convert(bands.timezone).dt.date
     out["band_group"] = poll.map({t: band_group(t) for t in poll.unique()})
-    # The shared WP1 helper uses half-open intervals throughout. F4 closes its last interval.
-    _, last_upper, last_label = bands.horizon_bands[-1]
-    labels = {t: last_label if t == last_upper else horizon_band(t) for t in tau.unique()}
-    out["horizon_band"] = tau.map(labels)
+    out["horizon_band"] = tau.map({t: prediction_horizon(t) for t in tau.unique()})
     predicted = poll + pd.to_timedelta(tau, unit="s")
     end = predicted + pd.Timedelta(seconds=_config().pairing_grace_s)
     out["outcome"] = "never_fulfilled"
