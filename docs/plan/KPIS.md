@@ -2,7 +2,7 @@
 
 Los objetivos son **propuestos**. El grupo los revisa y los congela el 30-nov en `config/kpis.yaml`; después solo cambian con fila en `DEVIATIONS.md`. Ningún experimento ajusta parámetros del sistema según sus propios resultados: si un KPI no se cumple, se informa.
 
-Todo se mide en simulación contra la verdad del simulador (`runs/<run_id>/truth_*.parquet`, `faults.parquet`), con semillas de validación (INTERFACES §10).
+Las ejecuciones usan datos simulados. K13 se mide sobre llegadas detectadas y publica también cobertura frente a la verdad. Para los indicadores que necesitan verdad, se usan los ficheros del simulador (`runs/<run_id>/truth_*.parquet`, `faults.parquet`), con semillas de validación (INTERFACES §10).
 
 ## KPIs
 
@@ -20,8 +20,8 @@ Todo se mide en simulación contra la verdad del simulador (`runs/<run_id>/truth
 | K10 | F10 | Tiempo de respuesta del ranking | p95 de `runtime_s` | ≤ presupuesto (120 s) | E3 | 12 |
 | K11 | F11 | Decisiones con verificación | decisiones con `emtra.recovery` / decisiones | 100 % | E5 | 12 |
 | K12 | F4 | Error del MAE calculado | \|MAE con llegadas derivadas − MAE con llegadas verdaderas\| por banda de horizonte | ≤ 5 s | E1 | 10 |
-| K13 | F12 | Cobertura del intervalo | cuota de llegadas dentro del intervalo al 90 % | 0,90 ± 0,02 | E4 | 11 |
-| K14 | F12 | Anchura del intervalo | anchura mediana por celda vs un único intervalo global | ≤ la del intervalo único | E4 | 11 |
+| K13 | F12 | Cobertura del intervalo | cuota de estimaciones evaluables cubiertas según llegadas detectadas (límites incluidos, nunca cumplidas como fallos) | 0,90 ± 0,02 | E4 | 11 |
+| K14 | F12 | Anchura del intervalo | mediana sobre las estimaciones de hi − lo, tras recortar a cero, con la celda publicada más específica y con un único par global | ≤ la del intervalo único | E4 | 11 |
 | K15 | F12 | Latencia de la consulta | p95 de `GET /arrival` a 50 rps | < 200 ms | E5 | 12 |
 | K16 | D4 | Mensajes perdidos tras un corte de la nube | msg_id en MQTT − msg_id en Kafka | 0 | E5 | 12 |
 | K17 | F9 | Carga del operador | alertas `action_required` por hora de servicio | ≤ 2 | E2 | 6 |

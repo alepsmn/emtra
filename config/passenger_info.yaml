@@ -1,0 +1,5 @@
+alpha: 0.10
+min_cell_size: 200
+host: 127.0.0.1
+port: 8001
+publish_timeout_s: 30

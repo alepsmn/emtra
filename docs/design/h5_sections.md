@@ -4,9 +4,9 @@ Documento de trabajo del segundo incremento. **No se pega todavía.** Se escribe
 
 > Notas en español entre `>`: instrucciones para vosotros. Texto en inglés: para pegar. Numeración de tablas provisional (`Table H5-n`); se fija al montar el documento final.
 >
-> **Estado a 24-nov:** WP7–WP9 integrados en main. WP10 (precisión F4) en revisión. Quedan WP11–WP13.
+> **Estado a 3-dic:** WP7–WP10 integrados en main. WP11 (intervalo F12) en revisión. Quedan WP12 y WP13.
 >
-> **Fuente de las cifras:** `docs/plan/reports/WP-07-REPORT.md`, `WP-08-REPORT.md`, `WP-09-REPORT.md`, `WP-10-REPORT.md` y `docs/DEVIATIONS.md` (filas 31–41). WP7–WP9 aportan pruebas de aceptación. La sección 6.8 incorpora la validación de K12 sobre los diez días de E1 y la medida F4 en las ejecuciones E2 con fallo. WP12 incorporará E3–E5.
+> **Fuente de las cifras:** `docs/plan/reports/WP-07-REPORT.md`, `WP-08-REPORT.md`, `WP-09-REPORT.md`, `WP-10-REPORT.md`, `WP-11-REPORT.md` y `docs/DEVIATIONS.md` (filas 31–43). WP7–WP9 aportan pruebas de aceptación. La sección 6.8 incorpora la validación de K12 sobre los diez días de E1 y la medida F4 en las ejecuciones E2 con fallo. WP11 incorpora E4. WP12 incorporará E3 y E5.
 
 ---
 
@@ -117,7 +117,23 @@ F4 pairs each estimate with the first subsequent arrival of the same bus at the 
 
 E1 had 616,584 evaluable estimates, all fulfilled, and 15,632 censored estimates. Across the 92 fault runs defined by the E2 scenario, the largest never-fulfilled share was 1,474 of 1,236,908 evaluable estimates (0.119%) during high-severity blocked segments. High-severity breakdowns had 222 of 247,278 (0.090%). These shares count individual forecasts. An Ingestor disappearance can affect multiple forecasts for the same bus.
 
-> Tabla completa por horizonte y grupo de banda, figura y desglose E2 por tipo y severidad en `experiments/reports/f4.md`. En 7.3 se incorpora K12 de E1 desde esta tabla. Hueco WP11: intervalo conformal al 90 % por celda, calibrado con semillas 2000–2019 y evaluado con 3000+, API `GET /arrival`.
+> Tabla completa por horizonte y grupo de banda, figura y desglose E2 por tipo y severidad en `experiments/reports/f4.md`. En 7.3 se incorpora K12 de E1 desde esta tabla.
+
+F12 estimates a 90% waiting-time interval from the signed errors of 1,233,704 fulfilled predictions on 20 independent calibration runs (seeds 2000–2019). Calibration uses arrivals detected by the Ingestor. The cloud publishes 76 cells to Kafka. For each poll the fog uses the most specific published cell for its line, prediction horizon and Madrid time group, falling back to line and horizon, then horizon alone. It clips both waiting-time bounds at zero.
+
+| Interval on the ten E1 validation days | Coverage against detected arrivals | Median width (s) | Coverage against true arrivals |
+|---|---:|---:|---:|
+| Most specific published cell | 89.93% | 147 | 90.64% |
+| Single pair of calibration quantiles | 89.90% | 162 | — |
+
+*Table H5-5. E4, seeds 3000–3009, 616,584 evaluable predictions. K13 meets the 88–92% target. The median interval is 15 s narrower than the single interval (K14).*
+
+Daily coverage against detected arrivals ranged from 89.38% to 90.59%. Consecutive polls of the same bus have correlated errors. Daily coverage and individual cell coverage can differ from the marginal target.
+
+PassengerInfo serves the next bus at the selected stop and line. The estimate and interval refer to the UTC poll time in the response. A retained calibration updates FogStore and the in-memory lookup. The passenger page shows an interval when a cell is available and flags segments whose most recent status is outside the operating range.
+
+> La tabla por celda y por día está en `experiments/reports/f12.md`. El contrato público y los ejemplos para la interfaz de pasajero están en INTERFACES §11.
+
 
 ### 6.4 (demonstration) — sustituir al cerrar H5
 

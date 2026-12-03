@@ -57,7 +57,7 @@ dbt:
 	uv run dbt build --project-dir cloud/dbt --profiles-dir cloud/dbt
 
 calibrate:
-	@echo "TODO WP11"
+	uv run python -m analytics.calibrate $(if $(RUNS),--runs $(RUNS))
 
 it-resilience:
 	@echo "TODO WP12"
