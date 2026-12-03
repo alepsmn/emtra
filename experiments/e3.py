@@ -5,6 +5,7 @@ import json
 from datetime import timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import TIMEOUT_MAX
 
 import numpy as np
 from pydantic import BaseModel
@@ -46,13 +47,16 @@ def scenario() -> Scenario:
 
 def matched_request(directory: Path) -> RequestEvent | None:
     params = load_kpi_config().params
-    alerts, action = _alerts(directory)
-    pairs = match([f for f, _ in _faults(directory)], [a for a in alerts if a.alert_id in action],
-                  timedelta(seconds=params.match_window_s), params.segment_tolerance).pairs
-    fault, _ = _faults(directory)[0]
-    return next((r for r in load_requests(directory)
-                 if str(r.request.alert_id) == pairs.get(fault.fault_id)
-                 and r.event_time <= fault.t0 + timedelta(seconds=params.match_window_s)), None)
+    (fault, _), = _faults(directory)
+    window = timedelta(seconds=params.match_window_s)
+    openings = {}
+    for event in load_requests(directory):
+        openings.setdefault(str(event.request.alert_id), event)
+    alerts, _ = _alerts(directory)
+    eligible = [a for a in alerts if a.alert_id in openings
+                and fault.t0 <= openings[a.alert_id].event_time <= fault.t0 + window]
+    pairs = match([fault], eligible, window, params.segment_tolerance).pairs
+    return openings.get(pairs.get(fault.fault_id))
 
 
 def screen(directory: Path, seed: int, fault: dict, start: str | None = None,
@@ -67,8 +71,9 @@ def screen(directory: Path, seed: int, fault: dict, start: str | None = None,
 
 
 def measure(event: RequestEvent, pool, replications: int) -> dict:
+    # Complete R even on a slow host. K10 compares the measured duration to the target.
     ev = evaluate(event.request, event.event_time, pool=pool, replications=replications,
-                  budget_s=event.request.budget_s)
+                  budget_s=TIMEOUT_MAX / 2)
     if ev.recommendation is None or ev.replications != replications:
         raise RuntimeError(f"Incomplete paired evaluation: {ev.replications}/{replications}")
     ranked = ev.recommendation.candidates

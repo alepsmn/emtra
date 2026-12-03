@@ -73,6 +73,8 @@ def main():
     sc = json.loads((CONFIG_DIR / "demo/final_selection.json").read_text())
     manual = os.environ.get("DEMO_MANUAL") == "1"
     out = RUNS_ROOT / "demo-final"
+    if manual:
+        out = out / "manual"
     out.mkdir(parents=True, exist_ok=True)
     (out / "results.json").unlink(missing_ok=True)
     fault, = load_faults(cfg.faults)

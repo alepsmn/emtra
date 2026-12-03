@@ -4,15 +4,28 @@ Documento de trabajo del segundo incremento. **No se pega todavía.** Se escribe
 
 > Notas en español entre `>`: instrucciones para vosotros. Texto en inglés: para pegar. Numeración de tablas provisional (`Table H5-n`); se fija al montar el documento final.
 >
-> **Estado a 3-dic:** WP7–WP10 integrados en main. WP11 (intervalo F12) en revisión. Quedan WP12 y WP13.
+> **Estado a 3 de diciembre de 2026.** WP7–WP11 integrados en main. WP12 en revisión en la rama de validación. WP13 pendiente.
 >
-> **Fuente de las cifras:** `docs/plan/reports/WP-07-REPORT.md`, `WP-08-REPORT.md`, `WP-09-REPORT.md`, `WP-10-REPORT.md`, `WP-11-REPORT.md` y `docs/DEVIATIONS.md` (filas 31–43). WP7–WP9 aportan pruebas de aceptación. La sección 6.8 incorpora la validación de K12 sobre los diez días de E1 y la medida F4 en las ejecuciones E2 con fallo. WP11 incorpora E4. WP12 incorporará E3 y E5.
+> **Fuentes.** REPORT de WP7–WP12, `experiments/reports/h5.md` y filas 31–46 de `docs/DEVIATIONS.md`. La sección 6.8 conserva las medidas de F4 y F12.
 
 ---
 
 ## A. Cambios al texto de H4
 
-**A.1 — Table 51 (state of the functionalities).** Al cerrar H5, cambiar a *Implemented* las filas de F10, F11, F4, F12 y la nube. Cambiar el título de la columna a *State at H5*.
+**A.1 — Table 51. State at H5**
+
+| Function | State at H5 | Evidence or scope |
+|---|---|---|
+| F1 · ingestion | Implemented | Derived arrivals, forecast register and the never-fulfilled event. K3 misses its target. |
+| F3 · reliability indicators | Implemented | Band-level c_vh and OTP in FogStore. |
+| F4 · forecast accuracy | Implemented | Derived and true arrivals compared by prediction horizon in E1. |
+| F6 · operator view | Implemented | Grafana displays bands, alerts, ranking and the decision timeline. |
+| F9 · anomaly detection | Implemented | EWMA and CUSUM raise alerts. Recall and delay miss their targets in E2. |
+| F10 · recommendation | Implemented for holds and no action | Paired candidate ranking in E3 and local fallback during the E5 outage. |
+| F11 · decision and verification | Implemented | The operator decision reaches the world. The cloud verifies subsequent bands. |
+| F12 · passenger information | Implemented | The stop and line query reports an arrival interval and segment confidence. |
+| Cloud tier | Implemented locally | Kafka, SQLite outbox, partitioned sink, DuckDB and dbt. |
+| F2, F5, F7, F8, F13 | Design only | Passenger counts, causal diagnosis, planned events and alternatives. |
 
 **A.2 — 6.1, primer párrafo.** Sustituir "The first one, delivered at this milestone, covers the measuring half of the loop…" por un párrafo que cubra los dos incrementos:
 
@@ -135,36 +148,58 @@ PassengerInfo serves the next bus at the selected stop and line. The estimate an
 > La tabla por celda y por día está en `experiments/reports/f12.md`. El contrato público y los ejemplos para la interfaz de pasajero están en INTERFACES §11.
 
 
-### 6.4 (demonstration) — sustituir al cerrar H5
+### 6.4 Demonstration of the complete control loop
 
-> Hueco: WP12, `make demo-final`. Describir el lazo completo: alerta → recomendación → decisión del operador → hold aplicado → recuperación verificada, y el corte de la nube.
+At 60×, the local world runs from 07:00 to 10:30 Madrid time. A high dispatch delay on line 19 at 08:00 opens an action-required alert in segment 1 at 08:45. The cloud ranks the candidates. The operator accepts rank one through the HTTP API. The world applies the hold at S04. FogStore links the recommendation, decision and verified recovery to the same alert. The first of the two consecutive inside bands starts at 09:00. For S04 and line 19 the calibrated passenger query reports normal confidence before the alert and low confidence during it.
 
----
+Seed 32 illustrates the loop. It was the first seed in the prespecified 1–99 search to recover at least one band earlier with the selected action. In paired batch worlds the recovery bands start at 09:00 with the hold and 09:15 without it. E3 supplies the operational validation population. Automatic mode runs continuously. Manual mode pauses the event clock while the operator reads the ranking and records the duration and reason for resumption.
 
-## C. Capítulo 7: validación del segundo incremento
-
-### 7.2 — añadir
-
-> Hueco: WP12. Población de E3 = escenarios cuya alerta se abre (la población operativa de F10), con semillas de validación consecutivas hasta completar cada celda y tope declarado; la selección es por el disparo, nunca por el resultado. Medido en WP8 con semillas de calibración: abren `action_required` el `dispatch_delay` medio en 6 de 20 casos, el alto en 8 de 20 y el `breakdown` en 1 de 20.
-
-### 7.3 — tabla de KPIs del segundo incremento
-
-> Hueco: WP12. K9–K16 con valor, IC, n, objetivo y si se cumple, mismo formato que la Tabla 56.
-
-### 7.4 — puntos que la discusión debe cubrir (ya conocidos)
-
-**The hold regularises the corridor in general, not only after a fault.** In the acceptance test of WP8 (validation seeds 3100–3109, state 15 minutes after a high-severity dispatch delay) the best-ranked hold reduced the excess wait in all 10 scenarios, with D between 0.17 and 0.26. With the same seeds and no fault it did the same, with D between 0.19 and 0.25. K9 therefore measures a generic regularisation of headways, not a damping specific to the disturbance.
-
-**The damping is optimistic.** The ActionPlanner evaluates with the same model that generates the world, so the evaluation has no model error.
-
-**K9 is read together with K5 and K6.** The action only acts on detected faults and starts about three bands late (7.4 of H4): the benefit for the passenger is roughly the share of faults detected times the damping once triggered.
-
-**Vehicle faults are detected in the first band or not at all.** Few scenarios open an alert (see 7.2), which limits the size of E3.
-
-> Las cifras de este apartado son del test de aceptación de WP8; en el documento final se sustituyen por las de E3 cuando existan.
+E5 uses a separate world and seed. During the Kafka outage, FogStore continues to record bands and the fog issues a fallback recommendation. After Kafka restarts, the outbox drains.
 
 ---
 
-## D. Conclusiones y trabajo futuro
+## C. Capítulo 7. Validación del segundo incremento
 
-> Hueco: al cerrar WP12. Conclusión del segundo incremento (si el lazo mejora el servicio frente a no actuar, cuánto, y con qué techo impuesto por la detección); trabajo futuro: regla por vehículo, bandas más cortas, ajustar el simulador con datos reales para tener error de modelo, resto de acciones (short-turn, refuerzo, desvío).
+### 7.2 Validation populations
+
+E3 screens consecutive validation seeds from 3200 to 3239 for each fault and severity. A line-19, direction-0 fault is scheduled at 08:00. Eligibility requires a matched alert reaching action-required level within the event-time matching window. Screening stops at the fifth opening or the seed cap. The observed request contains the fog state at the closing watermark. Each selected state supplies 30 paired replications for every candidate.
+
+| Fault | Severity | Seeds screened | Screened | Opened | Final n | Seeds used |
+|---|---|---|---:|---:|---:|---|
+| dispatch_delay | medium | 3200–3217 | 18 | 5 | 5 | 3205, 3208, 3210, 3215, 3217 |
+| dispatch_delay | high | 3200–3214 | 15 | 5 | 5 | 3205, 3208, 3210, 3213, 3214 |
+| breakdown | medium | 3200–3239 | 40 | 3 | 3 | 3210, 3212, 3223 |
+| breakdown | high | 3200–3239 | 40 | 3 | 3 | 3210, 3212, 3223 |
+
+E5 screens the independent block 3300–3319 before starting the stack. Seed 3300 produced no matched opening. Seed 3301 qualified. The world runs 07:00–11:00 at 60×. Kafka stops at 07:50 for two wall-clock minutes. The operator accepts rank one. The unit of observation for K11 is a decision whose 90-minute event-time horizon fits in the run. The single decision completed follow-up. For K15, 3,000 requests follow a fixed 50 requests/s schedule over 60 s. Latency includes waiting after the scheduled release. An independent MQTT subscriber and a Kafka reader measure K16 after the outbox drains.
+
+### 7.3 Second-increment KPIs
+
+| KPI | Experiment and measure | Value | 95% CI | n | Target | Verdict |
+|---|---|---:|---|---:|---|---|
+| K9 | E3 · Rank-one positive damping with paired CI above zero | 1 | [0.80639, 1] | 16 | >= 0.7 ratio | PASS |
+| K10 | E3 · Ranking runtime p95 | 0.48375 | [0.40724, 0.64441] | 16 | <= 120 s | PASS |
+| K11 | E5 · Decisions with a recovery verification | 1 | [0.20655, 1] | 1 | >= 1 ratio | PASS |
+| K12 | E1 · Largest absolute difference of derived and true MAE across horizon bands | 1.5687 | [1.5223, 1.6228] | 616584 | <= 5 s | PASS |
+| K13 | E4 · Detected-arrival interval coverage | 0.89933 | [0.897, 0.90183] | 616584 | 0.9 ± 0.02 ratio | PASS |
+| K14 | E4 · Median cell width minus median single interval width | -15 | [-15, -15] | 616584 | <= 0 s | PASS |
+| K15 | E5 · Passenger query p95 at 50 requests/s | 15.116 | [14.986, 15.255] | 3000 | < 200 ms | PASS |
+| K16 | E5 · Distinct MQTT IDs missing in Kafka | 0 | — | 6597 | <= 0 messages | PASS |
+
+*Table H5-6. K9–K16. K14 compares median interval widths of 147 s and 162 s. K16 enumerates the messages of a single run, so a sampling interval does not apply. K11 measures verification, including a verified failure to recover.*
+
+### 7.4 Discussion
+
+The best candidate reduced mean excess passenger wait by 6.6%–25.8% across 16 matched scenarios. Its paired bootstrap interval excluded zero in each scenario. The fallback rule selected the same action as rank one in 11 of 16. Its mean D across these scenarios was 11.9%, compared with 14.3% for rank one. The clean controls from WP8 showed that holds can also reduce excess wait on an undisturbed corridor. K9 includes generic headway regularisation.
+
+Only three breakdowns per severity qualified before the cap. The same seeds recur across severities. The nominal Wilson interval for the K9 fraction treats scenarios as independent and should be read alongside the individual paired intervals. The simulation also uses the model that generated the corridor. Neither the screening population nor this model quantifies the benefit for every real-world disruption. E2 measures a different population of segment faults. For those, recall was 65% and the median detection delay was 45 min.
+
+F11 starts verification at the first full band beginning at or after the decision. Even when the service is already within range, the time from the decision to that boundary sets a floor on `recovery_time_s`. Confirmation arrives after the second consecutive inside band. In the automatic demo the recorded recovery time was 720 s. E5 verified 1 eligible decision. Its wide interval limits any inference about the verification rate across outages.
+
+---
+
+## D. Conclusions and future work
+
+The prototype closes the control loop in the synthetic corridor. Conditional on an alert opening, paired simulations favour a hold in all 16 measured scenarios. E5 retained all 6,597 observed upstream IDs through one Kafka outage and continued to serve the fog. E4 met the marginal coverage target with narrower median passenger intervals. Missed and late alerts limit the cases in which an action can help. The rate of false never-fulfilled events remains above target.
+
+Future work should distinguish vehicle-specific faults from generic irregularity, study the trade-off between shorter bands and false alerts, and validate the simulator against observed operations. Additional actions such as short turns and reinforcement require separate models and validation.

@@ -113,5 +113,5 @@ def test_demo_final_end_to_end():   # integración, @slow: scripts/demo_final.sh
 ```
 
 ## Checklist
-- [ ] Ningún parámetro del sistema se ha cambiado mirando resultados de semillas de validación.
-- [ ] Los KPIs en FAIL están comentados en el REPORT con su causa probable.
+- [x] Ningún parámetro del sistema se ha cambiado mirando resultados de semillas de validación.
+- [x] Los KPIs en FAIL están comentados en el REPORT con su causa probable.
