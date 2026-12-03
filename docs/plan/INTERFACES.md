@@ -227,6 +227,8 @@ Misma lógica (`core`) que el servicio en vivo. Un test de integración por serv
 | Calibración del intervalo F12 | 2000–2019 |
 | Validación / experimentos | 3000 en adelante |
 | Validación de `test_hold_damps_dispatch_bunching` (WP8) | 3100–3109 (`wp08_validation`) |
+| Validación E3 | 3200–3239 |
+| Validación E5 | 3300–3319 |
 | Demo | 47 (elegida con `scripts/wp05_seed_selection.py`; ver REPORT de WP5 y de WP6: era 51 hasta calibrar L, h y z_max por indicador) |
 
 Ningún parámetro del sistema se ajusta con semillas de validación.

@@ -1,0 +1,10 @@
+line_id: "19"
+direction_id: 0
+t0: "08:00"
+fault_types: [dispatch_delay, breakdown]
+severities: [medium, high]
+per_cell: 5
+replications: 30
+smoke_replications: 10
+# Includes the closing watermark and the delay until a breakdown actually fires.
+batch_end: "09:30"

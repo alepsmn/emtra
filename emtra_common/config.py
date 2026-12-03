@@ -41,6 +41,8 @@ class DataSplit(BaseModel):
     calibration: SeedRange
     validation_first: int
     wp08_validation: SeedRange
+    e3: SeedRange
+    e5: SeedRange
     demo: int
 
 
