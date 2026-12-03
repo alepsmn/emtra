@@ -10,9 +10,11 @@ pause: see config/world.yaml.
 """
 
 import argparse
+import json
 import queue
 import signal
 import threading
+import time
 import uuid
 from datetime import datetime
 from pathlib import Path
@@ -60,13 +62,17 @@ class WorldControl:
         self._installed: dict[uuid.UUID, HoldPolicy] = {}
         self._closed: set[uuid.UUID] = set()      # alerts whose recovery arrived
         self._recommended: set[uuid.UUID] = set()
-        self._resume = threading.Event()          # demo pause: set by a decision
+        self._decision_received = threading.Condition()
+        self._decisions: set[uuid.UUID] = set()
+        self.pause_wall_s: list[float] = []
         self.pauses: list[str] = []               # why each pause ended: decision | timeout
 
     # -- any thread ----------------------------------------------------------------------
     def on_decision(self, d: Decision) -> None:
         self._inbox.put(("decision", d))
-        self._resume.set()
+        with self._decision_received:
+            self._decisions.add(d.alert_id)
+            self._decision_received.notify_all()
 
     def on_recovery(self, alert_id: uuid.UUID) -> None:
         self._inbox.put(("recovery", alert_id))
@@ -85,16 +91,22 @@ class WorldControl:
     def run(self, env: simpy.Environment):  # noqa: ANN201
         while True:
             yield env.timeout(self.cfg.control_step_s)
-            if self._apply(env.now) and self.cfg.pause_on_recommendation:
-                resumed = self._resume.wait(self.cfg.pause_max_wall_s)
-                self.pauses.append("decision" if resumed else "timeout")
-                self._apply(env.now)               # the decision that ended the pause
-                if isinstance(env, simpy.rt.RealtimeEnvironment):
-                    env.sync()                     # resume the pace; do not catch up the pause
+            pending = self._apply(env.now)
+            if self.cfg.pause_on_recommendation:
+                for alert_id in pending:
+                    started = time.monotonic()
+                    with self._decision_received:
+                        resumed = self._decision_received.wait_for(
+                            lambda aid=alert_id: aid in self._decisions, self.cfg.pause_max_wall_s)
+                    self.pause_wall_s.append(time.monotonic() - started)
+                    self.pauses.append("decision" if resumed else "timeout")
+                    if isinstance(env, simpy.rt.RealtimeEnvironment):
+                        env.env_start = env.now  # sync() resets only the wall origin
+                        env.sync()
 
-    def _apply(self, now: float) -> bool:
-        """Apply the queue; True if the first recommendation of an alert arrived (pause)."""
-        pause = False
+    def _apply(self, now: float) -> list[uuid.UUID]:
+        """Apply queued events; return newly recommended alerts in arrival order."""
+        pending = []
         while True:
             try:
                 kind, msg = self._inbox.get_nowait()
@@ -113,13 +125,12 @@ class WorldControl:
                 self._installed.pop(msg, None)
             elif isinstance(msg, uuid.UUID) and msg not in self._recommended:
                 self._recommended.add(msg)
-                self._resume.clear()
-                pause = True
+                pending.append(msg)
         for alert_id, (t, hold) in list(self._pending.items()):
             if t <= now:
                 self._installed[alert_id] = hold
                 del self._pending[alert_id]
-        return pause
+        return pending
 
 
 def _subscribe(ctl: WorldControl, seed: int) -> mqtt.Client:
@@ -165,6 +176,7 @@ def main() -> None:
     ap.add_argument("--hours", type=float, default=None)
     ap.add_argument("--faults", default=None)
     ap.add_argument("--out", default=None)
+    ap.add_argument("--pause", action=argparse.BooleanOptionalAction, default=None)
     a = ap.parse_args()
     specs = load_faults(a.faults) if a.faults else []
     out = Path(a.out) if a.out else ROOT / "runs" / f"world-s{a.seed}"
@@ -181,7 +193,10 @@ def main() -> None:
     eng = Engine(corridor, load_sim_config(), a.seed, faults=specs, env=env, start=start,
                  horizon_s=None if a.hours is None else a.hours * 3600, on_snapshot=publish)
     eng.collector_id = f"sim-{out.name}"
-    ctl = WorldControl(load_world_config(), eng.start)
+    cfg = load_world_config()
+    if a.pause is not None:
+        cfg = cfg.model_copy(update={"pause_on_recommendation": a.pause})
+    ctl = WorldControl(cfg, eng.start)
     eng.policy = ctl
     env.process(ctl.run(env))
     control = _subscribe(ctl, a.seed)
@@ -195,6 +210,9 @@ def main() -> None:
         client.loop_stop()
         client.disconnect()
         print(write_run(eng, out, "world", specs))
+        (out / "pauses.json").write_text(json.dumps({
+            "pauses": ctl.pauses, "durations_s": ctl.pause_wall_s,
+            "total_s": sum(ctl.pause_wall_s)}, indent=2))
 
 
 if __name__ == "__main__":

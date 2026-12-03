@@ -1,0 +1,613 @@
+{
+  "alpha": 0.1,
+  "cells": [
+    {
+      "line_id": "170",
+      "horizon_band": "0-3",
+      "band_group": "am_peak",
+      "q_lo_s": -24.0,
+      "q_hi_s": 68.0,
+      "n": 9693
+    },
+    {
+      "line_id": "170",
+      "horizon_band": "0-3",
+      "band_group": "early",
+      "q_lo_s": -28.0,
+      "q_hi_s": 45.0,
+      "n": 2909
+    },
+    {
+      "line_id": "170",
+      "horizon_band": "0-3",
+      "band_group": "evening",
+      "q_lo_s": -27.0,
+      "q_hi_s": 47.0,
+      "n": 10639
+    },
+    {
+      "line_id": "170",
+      "horizon_band": "0-3",
+      "band_group": "midday",
+      "q_lo_s": -25.0,
+      "q_hi_s": 50.0,
+      "n": 18452
+    },
+    {
+      "line_id": "170",
+      "horizon_band": "0-3",
+      "band_group": "pm_peak",
+      "q_lo_s": -26.0,
+      "q_hi_s": 68.0,
+      "n": 12765
+    },
+    {
+      "line_id": "19",
+      "horizon_band": "0-3",
+      "band_group": "am_peak",
+      "q_lo_s": -30.0,
+      "q_hi_s": 62.0,
+      "n": 44673
+    },
+    {
+      "line_id": "19",
+      "horizon_band": "0-3",
+      "band_group": "early",
+      "q_lo_s": -28.0,
+      "q_hi_s": 49.0,
+      "n": 8324
+    },
+    {
+      "line_id": "19",
+      "horizon_band": "0-3",
+      "band_group": "evening",
+      "q_lo_s": -27.0,
+      "q_hi_s": 49.0,
+      "n": 27229
+    },
+    {
+      "line_id": "19",
+      "horizon_band": "0-3",
+      "band_group": "midday",
+      "q_lo_s": -27.0,
+      "q_hi_s": 49.0,
+      "n": 67988
+    },
+    {
+      "line_id": "19",
+      "horizon_band": "0-3",
+      "band_group": "pm_peak",
+      "q_lo_s": -31.0,
+      "q_hi_s": 60.0,
+      "n": 59924
+    },
+    {
+      "line_id": "C1",
+      "horizon_band": "0-3",
+      "band_group": "am_peak",
+      "q_lo_s": -33.0,
+      "q_hi_s": 61.0,
+      "n": 23867
+    },
+    {
+      "line_id": "C1",
+      "horizon_band": "0-3",
+      "band_group": "early",
+      "q_lo_s": -27.0,
+      "q_hi_s": 47.0,
+      "n": 5716
+    },
+    {
+      "line_id": "C1",
+      "horizon_band": "0-3",
+      "band_group": "evening",
+      "q_lo_s": -31.0,
+      "q_hi_s": 47.0,
+      "n": 17250
+    },
+    {
+      "line_id": "C1",
+      "horizon_band": "0-3",
+      "band_group": "midday",
+      "q_lo_s": -28.0,
+      "q_hi_s": 48.0,
+      "n": 39658
+    },
+    {
+      "line_id": "C1",
+      "horizon_band": "0-3",
+      "band_group": "pm_peak",
+      "q_lo_s": -32.0,
+      "q_hi_s": 60.0,
+      "n": 31845
+    },
+    {
+      "line_id": "170",
+      "horizon_band": "12-30",
+      "band_group": "am_peak",
+      "q_lo_s": -18.0,
+      "q_hi_s": 240.0,
+      "n": 1705
+    },
+    {
+      "line_id": "170",
+      "horizon_band": "12-30",
+      "band_group": "early",
+      "q_lo_s": -88.0,
+      "q_hi_s": 151.0,
+      "n": 562
+    },
+    {
+      "line_id": "170",
+      "horizon_band": "12-30",
+      "band_group": "evening",
+      "q_lo_s": -94.0,
+      "q_hi_s": 124.0,
+      "n": 1766
+    },
+    {
+      "line_id": "170",
+      "horizon_band": "12-30",
+      "band_group": "midday",
+      "q_lo_s": -61.0,
+      "q_hi_s": 150.0,
+      "n": 3397
+    },
+    {
+      "line_id": "170",
+      "horizon_band": "12-30",
+      "band_group": "pm_peak",
+      "q_lo_s": -26.0,
+      "q_hi_s": 232.0,
+      "n": 2308
+    },
+    {
+      "line_id": "19",
+      "horizon_band": "12-30",
+      "band_group": "am_peak",
+      "q_lo_s": -94.0,
+      "q_hi_s": 210.0,
+      "n": 4539
+    },
+    {
+      "line_id": "19",
+      "horizon_band": "12-30",
+      "band_group": "early",
+      "q_lo_s": -89.0,
+      "q_hi_s": 168.0,
+      "n": 7664
+    },
+    {
+      "line_id": "19",
+      "horizon_band": "12-30",
+      "band_group": "evening",
+      "q_lo_s": -94.0,
+      "q_hi_s": 162.0,
+      "n": 21969
+    },
+    {
+      "line_id": "19",
+      "horizon_band": "12-30",
+      "band_group": "midday",
+      "q_lo_s": -91.0,
+      "q_hi_s": 145.0,
+      "n": 32344
+    },
+    {
+      "line_id": "19",
+      "horizon_band": "12-30",
+      "band_group": "pm_peak",
+      "q_lo_s": -99.0,
+      "q_hi_s": 191.0,
+      "n": 5267
+    },
+    {
+      "line_id": "C1",
+      "horizon_band": "12-30",
+      "band_group": "am_peak",
+      "q_lo_s": -101.0,
+      "q_hi_s": 159.0,
+      "n": 4195
+    },
+    {
+      "line_id": "C1",
+      "horizon_band": "12-30",
+      "band_group": "early",
+      "q_lo_s": -102.0,
+      "q_hi_s": 134.0,
+      "n": 1523
+    },
+    {
+      "line_id": "C1",
+      "horizon_band": "12-30",
+      "band_group": "evening",
+      "q_lo_s": -112.0,
+      "q_hi_s": 116.0,
+      "n": 4205
+    },
+    {
+      "line_id": "C1",
+      "horizon_band": "12-30",
+      "band_group": "midday",
+      "q_lo_s": -101.0,
+      "q_hi_s": 127.0,
+      "n": 10112
+    },
+    {
+      "line_id": "C1",
+      "horizon_band": "12-30",
+      "band_group": "pm_peak",
+      "q_lo_s": -106.0,
+      "q_hi_s": 156.0,
+      "n": 5608
+    },
+    {
+      "line_id": "170",
+      "horizon_band": "3-6",
+      "band_group": "am_peak",
+      "q_lo_s": -24.0,
+      "q_hi_s": 121.0,
+      "n": 7787
+    },
+    {
+      "line_id": "170",
+      "horizon_band": "3-6",
+      "band_group": "early",
+      "q_lo_s": -48.0,
+      "q_hi_s": 75.0,
+      "n": 2295
+    },
+    {
+      "line_id": "170",
+      "horizon_band": "3-6",
+      "band_group": "evening",
+      "q_lo_s": -42.0,
+      "q_hi_s": 78.0,
+      "n": 8233
+    },
+    {
+      "line_id": "170",
+      "horizon_band": "3-6",
+      "band_group": "midday",
+      "q_lo_s": -33.0,
+      "q_hi_s": 85.0,
+      "n": 14590
+    },
+    {
+      "line_id": "170",
+      "horizon_band": "3-6",
+      "band_group": "pm_peak",
+      "q_lo_s": -28.0,
+      "q_hi_s": 118.0,
+      "n": 10272
+    },
+    {
+      "line_id": "19",
+      "horizon_band": "3-6",
+      "band_group": "am_peak",
+      "q_lo_s": -47.0,
+      "q_hi_s": 100.0,
+      "n": 38513
+    },
+    {
+      "line_id": "19",
+      "horizon_band": "3-6",
+      "band_group": "early",
+      "q_lo_s": -42.0,
+      "q_hi_s": 78.0,
+      "n": 7207
+    },
+    {
+      "line_id": "19",
+      "horizon_band": "3-6",
+      "band_group": "evening",
+      "q_lo_s": -42.0,
+      "q_hi_s": 77.0,
+      "n": 22723
+    },
+    {
+      "line_id": "19",
+      "horizon_band": "3-6",
+      "band_group": "midday",
+      "q_lo_s": -42.0,
+      "q_hi_s": 77.0,
+      "n": 57916
+    },
+    {
+      "line_id": "19",
+      "horizon_band": "3-6",
+      "band_group": "pm_peak",
+      "q_lo_s": -49.0,
+      "q_hi_s": 98.0,
+      "n": 51482
+    },
+    {
+      "line_id": "C1",
+      "horizon_band": "3-6",
+      "band_group": "am_peak",
+      "q_lo_s": -51.0,
+      "q_hi_s": 93.0,
+      "n": 19641
+    },
+    {
+      "line_id": "C1",
+      "horizon_band": "3-6",
+      "band_group": "early",
+      "q_lo_s": -46.0,
+      "q_hi_s": 75.0,
+      "n": 4744
+    },
+    {
+      "line_id": "C1",
+      "horizon_band": "3-6",
+      "band_group": "evening",
+      "q_lo_s": -48.0,
+      "q_hi_s": 70.0,
+      "n": 13806
+    },
+    {
+      "line_id": "C1",
+      "horizon_band": "3-6",
+      "band_group": "midday",
+      "q_lo_s": -45.0,
+      "q_hi_s": 75.0,
+      "n": 32381
+    },
+    {
+      "line_id": "C1",
+      "horizon_band": "3-6",
+      "band_group": "pm_peak",
+      "q_lo_s": -51.0,
+      "q_hi_s": 95.0,
+      "n": 26191
+    },
+    {
+      "line_id": "170",
+      "horizon_band": "6-12",
+      "band_group": "am_peak",
+      "q_lo_s": -22.0,
+      "q_hi_s": 192.0,
+      "n": 9415
+    },
+    {
+      "line_id": "170",
+      "horizon_band": "6-12",
+      "band_group": "early",
+      "q_lo_s": -70.0,
+      "q_hi_s": 106.0,
+      "n": 2821
+    },
+    {
+      "line_id": "170",
+      "horizon_band": "6-12",
+      "band_group": "evening",
+      "q_lo_s": -62.0,
+      "q_hi_s": 111.0,
+      "n": 10016
+    },
+    {
+      "line_id": "170",
+      "horizon_band": "6-12",
+      "band_group": "midday",
+      "q_lo_s": -44.0,
+      "q_hi_s": 127.0,
+      "n": 17945
+    },
+    {
+      "line_id": "170",
+      "horizon_band": "6-12",
+      "band_group": "pm_peak",
+      "q_lo_s": -25.0,
+      "q_hi_s": 183.0,
+      "n": 12457
+    },
+    {
+      "line_id": "19",
+      "horizon_band": "6-12",
+      "band_group": "am_peak",
+      "q_lo_s": -66.0,
+      "q_hi_s": 148.0,
+      "n": 50420
+    },
+    {
+      "line_id": "19",
+      "horizon_band": "6-12",
+      "band_group": "early",
+      "q_lo_s": -60.0,
+      "q_hi_s": 117.0,
+      "n": 11456
+    },
+    {
+      "line_id": "19",
+      "horizon_band": "6-12",
+      "band_group": "evening",
+      "q_lo_s": -61.0,
+      "q_hi_s": 113.0,
+      "n": 33148
+    },
+    {
+      "line_id": "19",
+      "horizon_band": "6-12",
+      "band_group": "midday",
+      "q_lo_s": -62.0,
+      "q_hi_s": 114.0,
+      "n": 88111
+    },
+    {
+      "line_id": "19",
+      "horizon_band": "6-12",
+      "band_group": "pm_peak",
+      "q_lo_s": -69.0,
+      "q_hi_s": 144.0,
+      "n": 68133
+    },
+    {
+      "line_id": "C1",
+      "horizon_band": "6-12",
+      "band_group": "am_peak",
+      "q_lo_s": -72.0,
+      "q_hi_s": 135.0,
+      "n": 25068
+    },
+    {
+      "line_id": "C1",
+      "horizon_band": "6-12",
+      "band_group": "early",
+      "q_lo_s": -73.0,
+      "q_hi_s": 106.0,
+      "n": 6207
+    },
+    {
+      "line_id": "C1",
+      "horizon_band": "6-12",
+      "band_group": "evening",
+      "q_lo_s": -74.0,
+      "q_hi_s": 96.0,
+      "n": 17334
+    },
+    {
+      "line_id": "C1",
+      "horizon_band": "6-12",
+      "band_group": "midday",
+      "q_lo_s": -66.0,
+      "q_hi_s": 105.0,
+      "n": 41780
+    },
+    {
+      "line_id": "C1",
+      "horizon_band": "6-12",
+      "band_group": "pm_peak",
+      "q_lo_s": -73.0,
+      "q_hi_s": 138.0,
+      "n": 33516
+    },
+    {
+      "line_id": "170",
+      "horizon_band": "0-3",
+      "band_group": null,
+      "q_lo_s": -25.0,
+      "q_hi_s": 57.0,
+      "n": 54458
+    },
+    {
+      "line_id": "19",
+      "horizon_band": "0-3",
+      "band_group": null,
+      "q_lo_s": -29.0,
+      "q_hi_s": 55.0,
+      "n": 208138
+    },
+    {
+      "line_id": "C1",
+      "horizon_band": "0-3",
+      "band_group": null,
+      "q_lo_s": -31.0,
+      "q_hi_s": 54.0,
+      "n": 118336
+    },
+    {
+      "line_id": "170",
+      "horizon_band": "12-30",
+      "band_group": null,
+      "q_lo_s": -61.0,
+      "q_hi_s": 198.0,
+      "n": 9738
+    },
+    {
+      "line_id": "19",
+      "horizon_band": "12-30",
+      "band_group": null,
+      "q_lo_s": -92.0,
+      "q_hi_s": 162.0,
+      "n": 71783
+    },
+    {
+      "line_id": "C1",
+      "horizon_band": "12-30",
+      "band_group": null,
+      "q_lo_s": -104.0,
+      "q_hi_s": 138.0,
+      "n": 25643
+    },
+    {
+      "line_id": "170",
+      "horizon_band": "3-6",
+      "band_group": null,
+      "q_lo_s": -34.0,
+      "q_hi_s": 102.0,
+      "n": 43177
+    },
+    {
+      "line_id": "19",
+      "horizon_band": "3-6",
+      "band_group": null,
+      "q_lo_s": -45.0,
+      "q_hi_s": 89.0,
+      "n": 177841
+    },
+    {
+      "line_id": "C1",
+      "horizon_band": "3-6",
+      "band_group": null,
+      "q_lo_s": -48.0,
+      "q_hi_s": 85.0,
+      "n": 96763
+    },
+    {
+      "line_id": "170",
+      "horizon_band": "6-12",
+      "band_group": null,
+      "q_lo_s": -45.0,
+      "q_hi_s": 159.0,
+      "n": 52654
+    },
+    {
+      "line_id": "19",
+      "horizon_band": "6-12",
+      "band_group": null,
+      "q_lo_s": -65.0,
+      "q_hi_s": 130.0,
+      "n": 251268
+    },
+    {
+      "line_id": "C1",
+      "horizon_band": "6-12",
+      "band_group": null,
+      "q_lo_s": -71.0,
+      "q_hi_s": 121.0,
+      "n": 123905
+    },
+    {
+      "line_id": null,
+      "horizon_band": "0-3",
+      "band_group": null,
+      "q_lo_s": -29.0,
+      "q_hi_s": 55.0,
+      "n": 380932
+    },
+    {
+      "line_id": null,
+      "horizon_band": "12-30",
+      "band_group": null,
+      "q_lo_s": -93.0,
+      "q_hi_s": 162.0,
+      "n": 107164
+    },
+    {
+      "line_id": null,
+      "horizon_band": "3-6",
+      "band_group": null,
+      "q_lo_s": -45.0,
+      "q_hi_s": 90.0,
+      "n": 317781
+    },
+    {
+      "line_id": null,
+      "horizon_band": "6-12",
+      "band_group": null,
+      "q_lo_s": -65.0,
+      "q_hi_s": 132.0,
+      "n": 427827
+    }
+  ]
+}
