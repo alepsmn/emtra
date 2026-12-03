@@ -59,8 +59,8 @@ dbt:
 calibrate:
 	uv run python -m analytics.calibrate $(if $(RUNS),--runs $(RUNS))
 
-it-resilience:
-	@echo "TODO WP12"
+it-resilience: check-live-processes
+	uv run python -m experiments.e5
 
 docs:
 	@echo "TODO WP13"
