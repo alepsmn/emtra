@@ -28,7 +28,7 @@ Un agente, un WP por sesión, en este orden. Cada WP termina con algo ejecutable
 | WP8 | [WP-08-action-planner.md](WP-08-action-planner.md) | H5 | F10: ranking por simulación pareada; respaldo D5 | [x] |
 | WP9 | [WP-09-decisions-recovery.md](WP-09-decisions-recovery.md) | H5 | F11: decisión, hold aplicado en el mundo, recuperación | [x] |
 | WP10 | [WP-10-f4-accuracy.md](WP-10-f4-accuracy.md) | H5 | F4: precisión de las estimaciones | [x] |
-| WP11 | [WP-11-f12-interval.md](WP-11-f12-interval.md) | H5 | F12: intervalo calibrado y API de pasajero | [ ] |
+| WP11 | [WP-11-f12-interval.md](WP-11-f12-interval.md) | H5 | F12: intervalo calibrado y API de pasajero | [x] |
 | WP12 | [WP-12-validation-final.md](WP-12-validation-final.md) | H5 | E3–E5, `make experiments`, `make demo-final` | [ ] |
 | WP13 | [WP-13-docs.md](WP-13-docs.md) | H4 y H5 | tablas y diagramas generados para el documento | [ ] |
 
