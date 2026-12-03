@@ -29,3 +29,34 @@ def test_calibration_reaches_fog():   # make calibrate -> retenido en calibratio
 ## Checklist
 - [ ] Ninguna semilla de validación en la calibración.
 - [ ] `experiments/reports/f12.md` con cobertura y anchura por celda (E4); K13 y K14 añadidos a `experiments/kpis.py`.
+
+## 11.3 Añadidos de revisión
+
+- Las 20 ejecuciones limpias 2000–2019 se definen en `experiments/scenarios/e4_calibration.yaml`
+  con la configuración de E1 y se generan con `expand` y `run_one` del arnés de WP6.
+  Leer la semilla real de cada manifiesto y abortar fuera de `data_split.calibration`.
+  La entrada son los parquet de las ejecuciones. Aplicar `analytics.f4.estimate_outcomes`
+  a `arrivals.parquet`, una ejecución cada vez. Usar solo `error_s` de las fulfilled
+  (llegada detectada menos hora prevista). Nunca ajustar con E1.
+- Compartir las bandas de F4: 1800 incluido en 12–30, grupo según el sondeo en Madrid.
+  Ordenar errores; índices desde 1, k_lo = ⌊(n+1)α/2⌋ y k_hi = ⌈(n+1)(1−α/2)⌉.
+  Omitir ambos cuantiles si algún índice cae fuera de 1..n. Publicar los tres niveles,
+  con n ≥ 200 salvo el nivel de horizonte, que solo exige índices válidos.
+  API y evaluación eligen la celda publicada más específica. Recortar ambos límites a cero.
+- Evaluar las 10 ejecuciones E1 3000–3009. K13 cuenta las esperas reales dentro de ambos
+  extremos inclusivos entre las evaluables con τ ≤ 1800, con las never_fulfilled como
+  fallos y sin las censuradas. K14 compara la mediana de hi−lo sobre esas estimaciones
+  con un único par de cuantiles de todos los errores de calibración, misma regla y recorte.
+  Informar de cobertura global de ese comparador y cobertura por verdad como descriptivos.
+  Registrar cobertura y anchura por celda usada, nivel y n, y cobertura diaria y rango
+  en `experiments/reports/f12.md`. Escribir antes de comprobar los umbrales.
+  Los sondeos de un bus están correlacionados. La garantía marginal no asegura una
+  cobertura diaria de 0,90 ± 0,02. No variar α, submuestrear ni ajustar mirando E1.
+- La versión es el segundo UTC de valid_from. INTERFACES §11 fija ambos endpoints,
+  ejemplos, nulos, estado por terna, selección del siguiente autobús y CORS GET.
+  El servicio recibe el retenido, sustituye las celdas en FogStore y memoria, entra en
+  el stack y emite latido en service_health. GET / sirve la página mínima de §11.2.
+  La interfaz propia de Mariano se desarrolla aparte.
+- Integración de extremo a extremo desde make calibrate (admite --runs con semillas
+  de calibración), Kafka limpio, puente con outbox temporal, lake temporal, MQTT
+  retenido y versión visible en GET /arrival. Usar identificadores de prueba propios.

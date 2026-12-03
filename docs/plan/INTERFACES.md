@@ -230,3 +230,34 @@ Misma lógica (`core`) que el servicio en vivo. Un test de integración por serv
 | Demo | 47 (elegida con `scripts/wp05_seed_selection.py`; ver REPORT de WP5 y de WP6: era 51 hasta calibrar L, h y z_max por indicador) |
 
 Ningún parámetro del sistema se ajusta con semillas de validación.
+
+## 11. API pública de pasajero (F12)
+
+`GET /stops` devuelve un array de paradas en orden de recorrido, con identificador,
+nombre y líneas distintas ordenadas por identificador, leídas de `stops` y `schedule`.
+Ejemplo de respuesta con una parada:
+
+```json
+[{"stop_id":"S04","name":"Centro","lines":["170","19","C1"]}]
+```
+
+`GET /arrival?stop_id=S04&line_id=19` toma el menor `time_left_s` del último sondeo de
+esa pareja. La respuesta se refiere a `polled_at` (UTC); el reloj HTTP no modifica la espera.
+Ejemplo con calibración:
+
+```json
+{"tau_s":360,"polled_at":"2026-11-16T07:00:30Z","interval_s":[240,540],"confidence":0.9,"low_confidence":false,"calibration_version":1794837600}
+```
+
+`interval_s` son segundos de espera desde el sondeo. Es nulo sin calibración retenida, con
+τ > 1800 o sin celda aplicable. `confidence` es 1 − α y `calibration_version` son segundos
+Unix de `valid_from`; ambos son nulos mientras se espera la primera calibración.
+`low_confidence` es verdadero si el estado más reciente por tiempo de banda para línea,
+sentido y tramo de la parada es `outside`, cualquiera que sea el indicador. Sin estado o
+con `insufficient_data` es falso. HTTP 404 si falta una estimación para la pareja.
+CORS admite GET desde cualquier origen. Modelos de respuesta en `contracts/passenger.py`.
+
+El mensaje de §4 publica simultáneamente celdas (línea, horizonte, grupo), (línea,
+horizonte, null) y (null, horizonte, null). PassengerInfo sustituye todas las filas de
+`calibration_cells` (§6) en una transacción con cada versión nueva y usa en memoria
+la celda publicada más específica. Mantiene el último estado por terna del topic de §5.
