@@ -4,6 +4,7 @@ config/kpis.yaml: `evaluate` compares each result with its target, with no per-K
 import operator
 import subprocess
 from dataclasses import dataclass
+from decimal import Decimal
 from pathlib import Path
 from typing import Literal
 
@@ -22,9 +23,17 @@ class Target(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: str
     experiments: list[str]   # runs the KPI is measured on, pooled; shown under the first
-    op: Literal[">=", "<="]
+    op: Literal[">=", "<=", "within"]
     target: float
     unit: str
+    tolerance: float = 0.0
+
+    def accepts(self, value: float) -> bool:
+        if self.op == "within":
+            # 0.88 and 0.92 are both inside the inclusive 0.90 ± 0.02 target.
+            return abs(Decimal(str(value)) - Decimal(str(self.target))) <= Decimal(
+                str(self.tolerance))
+        return OPS[self.op](value, self.target)
 
 
 class KpiConfig(BaseModel):
@@ -54,7 +63,7 @@ def evaluate(results: dict[str, dict], targets: dict[str, Target]) -> dict[str, 
         t = targets[kid]
         v = r["value"]
         status = "N/A" if v is None or r["n"] == 0 else (
-            "PASS" if OPS[t.op](v, t.target) else "FAIL")
+            "PASS" if t.accepts(v) else "FAIL")
         rows[kid] = Row(kid, t, v, r["ci"], r["n"], status, r.get("detail"))  # type: ignore[arg-type]
     return rows
 

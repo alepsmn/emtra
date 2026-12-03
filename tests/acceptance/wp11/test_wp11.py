@@ -109,3 +109,21 @@ def test_api_contract():
         "access-control-allow-origin"] == "*"
     assert client.options(path, headers={"Origin": "http://localhost:3000",
                                         "Access-Control-Request-Method": "POST"}).status_code == 400
+
+
+def test_coverage_population_and_clipped_width():
+    from analytics.calibrate import Fit
+    from contracts.payloads import CalibrationCell
+    from experiments.f12_report import score
+
+    cell = CalibrationCell(line_id=None, horizon_band="0-3", band_group=None,
+                           q_lo_s=-20, q_hi_s=4, n=100)
+    rows = pd.DataFrame({"time_left_s": 10, "horizon_band": "0-3", "line_id": "19",
+                         "band_group": "early", "error_s": [-10, 4, 5, None, None, None],
+                         "outcome": ["fulfilled", "fulfilled", "fulfilled", "never_fulfilled",
+                                     "censored", "excluded"]})
+    scored = score(rows, Fit(0.1, [cell], (-5, 5), 100))
+    assert scored.covered.tolist() == [True, True, False, False]
+    assert scored.width_s.tolist() == [14] * 4
+    assert scored.single_width_s.tolist() == [10] * 4
+    assert scored.single_covered.tolist() == [False, True, True, False]

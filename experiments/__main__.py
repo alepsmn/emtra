@@ -1,10 +1,10 @@
-"""`python -m experiments [--smoke]`: run E1 and E2, compute the KPIs, write the report."""
+"""Run E1, E2 and F12 validation and write their reports."""
 
 import argparse
 from datetime import timedelta
 from pathlib import Path
 
-from experiments import kpis
+from experiments import f12_report, kpis
 from experiments.report import KPI_CONFIG, _git_sha, evaluate, load_kpi_config, write_report
 from experiments.runner import RUNS_ROOT, SCENARIOS, expand, load_scenario, run_all
 
@@ -17,7 +17,7 @@ def run_experiments(smoke: bool = False, runs_root: Path = RUNS_ROOT, out_dir: P
     cfg = load_kpi_config(KPI_CONFIG)
     runs: dict[str, list[Path]] = {}
     seeds: list[str] = []
-    for path in sorted(SCENARIOS.glob("*.yaml")):
+    for path in sorted(SCENARIOS.glob("e[12]_*.yaml")):
         sc = load_scenario(path)
         specs = expand(sc, smoke)
         runs[sc.name.upper()] = run_all(specs, runs_root, jobs=jobs)
@@ -26,13 +26,14 @@ def run_experiments(smoke: bool = False, runs_root: Path = RUNS_ROOT, out_dir: P
         seeds.append(f"{sc.name.upper()} clean {clean[0]}–{clean[-1]}"
                      + (f", faults {', '.join(map(str, faulty))}" if faulty else ""))
     results = {k: kpis.KPI_FUNCS[k]([d for e in t.experiments for d in runs[e]], cfg.params)
-               for k, t in cfg.kpis.items()}
+               for k, t in cfg.kpis.items() if "E4" not in t.experiments}
     matrix, delays = kpis.detection_matrix(runs["E2"], cfg.params)
     fr = kpis.fault_runs(runs["E2"], runs["E2CTL"], cfg.params)
     tables = {"by_cell": kpis.k5_by_cell(fr), "breakdown": kpis.fault_breakdown(fr),
               "informative": kpis.informative_table(fr)}
     meta = {"smoke": smoke, "seeds": "; ".join(seeds), "git": _git_sha(),
             "runs": ", ".join(f"{k} {len(v)}" for k, v in runs.items())}
+    f12_report.write_report(runs_root, out_dir, smoke=smoke)
     return write_report(evaluate(results, cfg.kpis), matrix, delays, tables, meta,
                         out_dir, "h4.md",
                         timedelta(seconds=cfg.params.match_window_s).total_seconds() / 60)

@@ -1,5 +1,6 @@
 """One function per KPI (docs/plan/KPIS.md). Input: run directories; output:
-`{"value", "ci", "n"}` (+ optional "detail"). No targets here: PASS/FAIL is report.py's job.
+`{"value", "ci", "n"}` (+ optional "detail").
+F12 uses scored rows from a shared fit and evaluation. PASS/FAIL belongs to report.py.
 
 Intervals: Wilson for proportions, bootstrap over runs (or over faults, one per run, for K6)
 for the rest; `ci` is None where none is defined (p95 of K2, difference of K8).
@@ -295,6 +296,20 @@ def k17(runs: list[Path], p: Params) -> Result:
     num, den = _per_run_rates(runs, p, "hour", action_only=True)
     return _res(float(num.sum() / den.sum()) if len(num) else None,
                 boot_ratio(num, den, p, "K17"), len(num))
+
+
+def k13(rows: pd.DataFrame) -> Result:
+    """Pooled detected-arrival coverage, including never-fulfilled estimates (E4)."""
+    coverage = float(rows.covered.mean())
+    return _res(coverage, None, len(rows))
+
+
+def k14(rows: pd.DataFrame) -> Result:
+    """Difference of pooled medians after clipping each individual interval (E4)."""
+    cell = float(rows.width_s.median())
+    single = float(rows.single_width_s.median())
+    difference = cell - single if rows.width_s.notna().all() else None
+    return _res(difference, None, len(rows), median_width_s=cell, single_median_width_s=single)
 
 
 KPI_FUNCS: dict[str, Fn] = {"K1": k1, "K2": k2, "K3": k3, "K4": k4, "K5": k5, "K6": k6,
