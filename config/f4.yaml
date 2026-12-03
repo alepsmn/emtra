@@ -1,0 +1,7 @@
+pairing_grace_s: 1800
+# Inclusive early and late limits (seconds), H3 Table 14.
+tolerance_s:
+  0-3: [60, 60]
+  3-6: [90, 120]
+  6-12: [150, 210]
+  12-30: [240, 360]
