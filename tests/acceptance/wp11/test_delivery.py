@@ -25,6 +25,9 @@ def test_calibration_reaches_fog(tmp_path):
     load()
     h.reset_kafka_topics()
     h.reset_mqtt()
+    clean = h.mqtt_client("bridge-wp11")
+    clean.disconnect()
+    clean.loop_stop()
     cfg = h.cloud_config(tmp_path, bridge={"outbox_path": str(tmp_path / "outbox.sqlite"),
                                           "mqtt_client_id": "bridge-wp11",
                                           "consumer_group": "bridge-wp11"},
@@ -78,8 +81,22 @@ def test_calibration_reaches_fog(tmp_path):
             h.wait_until(delivered, 30, "late passenger subscriber sees the Kafka version")
             arrival = client.get("/arrival?stop_id=S04&line_id=wp11").json()
             assert arrival["tau_s"] == 90 and arrival["interval_s"] == [95, 95]
+            assert "Ocupación no disponible" in client.get("/").text
             stops = client.get("/stops").json()
             assert "19" in next(s["lines"] for s in stops if s["stop_id"] == "S04")
+            # A second fit from the same directory replaces the first cell set, including
+            # removal of the old horizon. Kafka, the retained topic, HTTP and SQL must agree.
+            estimates.assign(time_left_s=240).to_parquet(run / "estimates.parquet")
+            subprocess.run(["make", "calibrate", f"RUNS={run}"], cwd=ROOT, check=True, timeout=60)
+            second = h.read_topic("emtra.calibration.v1")
+            assert len(second) == 2 and second[1][1]["msg_id"] != str(env.msg_id)
+            cal = Envelope[Calibration].model_validate(second[1][1]).payload
+            assert cal.version > env.payload.version
+            h.wait_until(delivered, 30, "replacement calibration")
+            assert client.get("/arrival?stop_id=S04&line_id=wp11").json()["interval_s"] is None
+            retained = h.late_subscriber(topic)
+            assert retained.retain
+            assert Envelope[Calibration].model_validate_json(retained.payload).payload == cal
         with connect() as db:
             assert db.execute("SELECT version, count(*) FROM calibration_cells GROUP BY version"
                               ).fetchall() == [(cal.version, len(cal.cells))]

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EMTRA · Próximo autobús</title>
+<style>
+  body { max-width: 32rem; margin: auto; padding: 1.5rem; color: #172f39;
+         font: 1rem/1.5 "Source Sans 3", system-ui, sans-serif; background: #f7faf9 }
+  h1 { line-height: 1.15 }
+  label, select { display: block }
+  select, button { margin: .25rem 0 1rem; padding: .65rem; font: inherit }
+  select { width: 100% }
+  button { border: 0; border-radius: .3rem; background: #155347; color: white }
+  output { display: block; font-size: 1.25rem }
+</style>
+<main>
+<h1>Próximo autobús</h1>
+<form>
+  <label>Parada <select id="stop" required></select></label>
+  <label>Línea <select id="line" required></select></label>
+  <button>Consultar llegada</button>
+</form>
+<output aria-live="polite"></output>
+<p>Ocupación no disponible.</p>
+</main>
+<script>
+  const stop = document.querySelector('#stop'), line = document.querySelector('#line');
+  const output = document.querySelector('output');
+  let stops = [], request = 0;
+  function selectLines() {
+    const selected = stops.find(s => s.stop_id === stop.value);
+    line.replaceChildren(...(selected?.lines ?? []).map(id => new Option(id, id)));
+    request++;
+    output.textContent = '';
+  }
+  stop.onchange = selectLines;
+  line.onchange = () => { request++; output.textContent = ''; };
+  document.querySelector('form').onsubmit = async event => {
+    event.preventDefault();
+    const id = ++request;
+    output.textContent = 'Consultando…';
+    try {
+      const query = new URLSearchParams({stop_id: stop.value, line_id: line.value});
+      const r = await fetch('/arrival?' + query);
+      if (!r.ok) throw Error(r.status === 404 ? 'Sin estimación.' : 'Error de consulta.');
+      const a = await r.json();
+      if (id !== request) return;
+      const minutes = a.interval_s?.map((s, i) => (i ? Math.ceil : Math.floor)(s / 60));
+      const frequency = (10 * a.confidence).toLocaleString('es');
+      const wait = minutes ? minutes.join(' a ') + ' min, ' + frequency + ' de cada 10 veces.'
+                           : Math.round(a.tau_s / 60) + ' min. Intervalo no disponible.';
+      const poll = new Date(a.polled_at).toLocaleString('es', {timeZone: 'Europe/Madrid'});
+      output.textContent = wait + ' Sondeo del ' + poll + ' (Madrid).' +
+                           (a.low_confidence ? ' Fiabilidad baja en este tramo.' : '');
+    } catch (e) { if (id === request) output.textContent = e.message; }
+  };
+  (async () => {
+    try {
+      const r = await fetch('/stops');
+      if (!r.ok) throw Error();
+      stops = await r.json();
+      stop.replaceChildren(...stops.map(s => new Option(s.stop_id + ' · ' + s.name, s.stop_id)));
+      selectLines();
+    } catch { output.textContent = 'No se pudieron cargar las paradas.'; }
+  })();
+</script>
+</html>
