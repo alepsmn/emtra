@@ -1,6 +1,7 @@
 """E3 paired action evaluation and trigger-only sampling shared with E5 and the demo."""
 
 import argparse
+import hashlib
 import json
 from datetime import timedelta
 from pathlib import Path
@@ -81,7 +82,9 @@ def measure(event: RequestEvent, pool, replications: int) -> dict:
     outcomes = {"best": ranked[0], "no_action": next(c for c in ranked if c.action == "no_action"),
                 "fallback": next(c for c in ranked if (c.action, c.params)
                                  == (rule.action, rule.params))}
+    state_json = event.request.state.model_dump_json()
     return {"alert_id": str(event.request.alert_id), "opened": event.event_time.isoformat(),
+            "state_sha256": hashlib.sha256(state_json.encode()).hexdigest(),
             "as_of": event.request.state.as_of.isoformat(), "replications": ev.replications,
             "runtime_s": ev.recommendation.runtime_s,
             "outcomes": {name: c.model_dump(mode="json") for name, c in outcomes.items()}}

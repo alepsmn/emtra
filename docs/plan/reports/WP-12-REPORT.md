@@ -23,7 +23,7 @@ La aceptación de E3 permitió tres casos por severidad de `breakdown` al alcanz
 ## Supuestos y decisiones tomadas
 
 - **Población de E3.** Se usa el inicio real del fallo de `faults.parquet`, la apertura de la alerta y la primera petición al alcanzar `action_required`. El tiempo de evento de la petición identifica la banda. Su estado corresponde al watermark que permite cerrarla. El batch incluye una cola hasta las 09:30 para que los fallos que empiezan en ruta y la última banda admisible tengan observación completa. El emparejamiento sigue limitado a 60 min.
-- **Inferencia.** D es uno menos la razón de las medias de A. Cada IC de D remuestrea índices de réplica comunes. La fracción K9 lleva un intervalo Wilson nominal. Algunas semillas se repiten entre celdas. La tabla por escenario conserva los D e IC individuales. El IC de K8 remuestrea los resultados emparejados de ambos detectores por semilla. Los de K2 y K12–K14 remuestrean días. K15 describe las peticiones de una ejecución. K16 es un censo del corte y carece de IC de muestreo.
+- **Inferencia.** D es uno menos la razón de las medias de A. Cada IC de D remuestrea índices de réplica comunes. La fracción K9 lleva un intervalo Wilson nominal. La tabla por escenario conserva los D e IC individuales. El IC de K8 remuestrea los resultados emparejados de ambos detectores por semilla. Los de K2 y K12–K14 remuestrean días. K15 describe las peticiones de una ejecución. K16 es un censo del corte y carece de IC de muestreo.
 - **E5.** La semilla 3300 no produjo la apertura emparejada. Se eligió 3301 antes de arrancar la infraestructura. El test empieza con el control global de procesos vivos, una base de FogStore limpia, nuevos volúmenes del compose local y outbox y lake limpios. El observador MQTT confirma su suscripción antes del mundo. El lector final de Kafka consume hasta los offsets altos, con plazo. Se cuentan IDs distintos y duplicados por separado.
 - **Decisión durante el corte.** OperatorAPI permite una decisión por alerta. Se aceptó el rank 1 del respaldo. Tras el reinicio llegó también la recomendación de nube para la misma alerta ya decidida. La segunda recomendación no es otra unidad del denominador de K11. Un fin de horizonte posterior al fin del mundo se contabiliza como censura.
 - **Semilla de presentación.** `scripts/wp12_demo_seed.py` examinó 1–32 en orden. La primera que cumplió los tres criterios fue la 32. A igualdad de semilla y momento de decisión, la primera banda recuperada empezó a las 09:00 con el hold en S04 y a las 09:15 sin acción. La evidencia de validación sobre la población operativa procede de E3.
@@ -57,7 +57,11 @@ make lint test && make it && make it-resilience && make experiments && make demo
 | breakdown | Media | 3200–3239 (40) | 3 | 3 | 3210, 3212, 3223 |
 | breakdown | Alta | 3200–3239 (40) | 3 | 3 | 3210, 3212, 3223 |
 
-K9 fue 16/16 con R = 30. D del rank 1 varió entre 6,58 % y 25,83 %. El respaldo coincidió con el rank 1 en 11/16 escenarios. La media descriptiva de D fue 14,29 % para el rank 1 y 11,91 % para el respaldo. Los controles limpios de WP8 mostraron que el hold también regulariza el corredor sin fallo. K10 dio 0,484 s de p95 frente al presupuesto de 120 s.
+K9 fue 16/16 con R = 30. Como dato informativo, cumplen **14/14 estados distintos** (IC Wilson del 95 % [0,78469, 1], n = 14).
+
+En `breakdown`, las filas media y alta de la semilla 3210 comparten estado, A, D e IC (A del rank 1 = 171,58 pax·min). Lo mismo ocurre dentro de la semilla 3212 (168,78 pax·min). Ambas alertas se abren a las 08:30 de Madrid, antes de terminar la avería media de 1800 s. El ActionPlanner recibe las posiciones observadas de los buses y carece del tipo de fallo y de su duración restante. En 3223 la alerta se abre a las 08:45, después del final de la avería media, y los estados ya difieren. El K9 por escenario cuenta dos veces cada uno de los dos estados repetidos.
+
+D del rank 1 varió entre 6,58 % y 25,83 %. El respaldo coincidió con el rank 1 en 11/16 escenarios. La media descriptiva de D fue 14,29 % para el rank 1 y 11,91 % para el respaldo. Los controles limpios de WP8 mostraron que el hold también regulariza el corredor sin fallo. K10 dio 0,484 s de p95 frente al presupuesto de 120 s.
 
 | E5 · semilla 3301, 07:00–11:00, velocidad 60× | Medida final |
 |---|---:|

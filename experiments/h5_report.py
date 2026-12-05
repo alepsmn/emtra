@@ -3,7 +3,8 @@
 import json
 from pathlib import Path
 
-from experiments.report import evaluate
+from experiments.kpis import wilson
+from experiments.report import evaluate, load_kpi_config
 
 
 def number(value):
@@ -24,6 +25,17 @@ def kpi_row(key, experiment, result, targets, missing=""):
             f"{result['n']} | {goal} {target.unit} | {status} |")
 
 
+def distinct_state_summary(scenarios):
+    """Describe K9 successes once per complete CorridorState at the alert watermark."""
+    distinct = {row["state_sha256"]: row for row in scenarios}
+    wins = sum((row["outcomes"]["best"]["damping_ci95"] or [0])[0] > 0
+               for row in distinct.values())
+    n = len(distinct)
+    lo, hi = wilson(wins, n, load_kpi_config().params.confidence)
+    return (f"| K9 (informative) | E3 · Rank-one damping by distinct corridor state "
+            f"| {wins}/{n} | Wilson [{number(lo)}, {number(hi)}] | {n} | — | — |")
+
+
 def write_h5(out: Path, root: Path, meta, targets, batch, e3):
     path = root / "e5/results.json"
     e5 = json.loads(path.read_text()) if path.exists() else {}
@@ -38,6 +50,8 @@ def write_h5(out: Path, root: Path, meta, targets, batch, e3):
         k = f"K{i}"
         if k in results:
             lines.append(kpi_row(k, "/".join(targets[k].experiments), results[k], targets))
+        if k == "K9" and e3["scenarios"]:
+            lines.append(distinct_state_summary(e3["scenarios"]))
         if k in {"K1", "K11", "K15", "K16"}:
             lines.append(kpi_row(k, "E5", e5.get(k, blank), targets, reason))
     lines += ["", "K16 is a census of the published IDs in one outage. A sampling interval "
@@ -66,6 +80,14 @@ def write_h5(out: Path, root: Path, meta, targets, batch, e3):
             row += [c["params"].get("stop_id", c["action"]), number(c["ewt_acc_mean_pax_min"]), d]
         row += [number(r["outcomes"]["no_action"]["ewt_acc_mean_pax_min"]), number(r["runtime_s"])]
         lines.append("| " + " | ".join(row) + " |")
+    if not meta["smoke"]:
+        lines += ["", "In the reviewed E3 run, breakdown seeds 3210 and 3212 open alerts at 08:30 "
+                  "Madrid time, "
+                  "while the 1800 s medium breakdown is still active. Within each seed, medium "
+                  "and high severity give the same corridor state, A, D and paired interval. "
+                  "The ActionPlanner sees the disturbance through bus positions. Its input has "
+                  "no fault type or remaining duration. For seed 3223 the alert opens at 08:45, "
+                  "after the medium breakdown has ended, and the states and results differ."]
     lines += ["", "## E5 outage", ""]
     if e5:
         lines += [f"Seed {e5['seed']}, matched alert `{e5['alert_id']}`. Kafka stop at event "
