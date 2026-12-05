@@ -1,0 +1,10 @@
+start: "07:00"
+faults: config/demo/faults_final.yaml
+speed: 60
+demo_hours: 3.5
+e5_hours: 4
+outage_at: "07:50"
+outage_s: 120
+load_rps: 50
+load_s: 60
+drain_timeout_s: 90

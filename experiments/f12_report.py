@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 
 from analytics.calibrate import Fit, calibration_runs, fit_runs, outcomes
-from experiments.kpis import k13, k14
+from experiments.kpis import _percentiles, boot_ratio, k13, k14, resampled_days
 from experiments.report import evaluate, load_kpi_config
 from experiments.runner import RUNS_ROOT, SCENARIOS, expand, load_scenario, run_one
 from services.passenger_info.core import CellIndex, interval
@@ -42,6 +42,22 @@ def score(rows: pd.DataFrame, fit: Fit) -> pd.DataFrame:
     return rows
 
 
+def width_interval(rows, params):
+    """Paired bootstrap over days. Histograms preserve the pooled median after clipping."""
+    days = rows.semilla.unique()
+    draws = resampled_days(len(days), params, "K14")
+    medians = []
+    for field in ("width_s", "single_width_s"):
+        counts = pd.crosstab(rows.semilla, rows[field]).reindex(days)
+        values = counts.columns.to_numpy()
+        cumulative = counts.to_numpy()[draws].sum(axis=1).cumsum(axis=1)
+        n = cumulative[:, -1]
+        lower = (cumulative > ((n - 1) // 2)[:, None]).argmax(axis=1)
+        upper = (cumulative > (n // 2)[:, None]).argmax(axis=1)
+        medians.append((values[lower] + values[upper]) / 2)
+    return _percentiles(medians[0] - medians[1], params.confidence)
+
+
 def write_report(root: Path = RUNS_ROOT, out: Path = REPORTS, smoke: bool = False) -> dict:
     days = calibration_runs(root, smoke)
     fit = fit_runs(days)
@@ -58,7 +74,13 @@ def write_report(root: Path = RUNS_ROOT, out: Path = REPORTS, smoke: bool = Fals
     rows = pd.concat(detected, ignore_index=True)
     truth_rows = pd.concat(truth, ignore_index=True)
     results = {"K13": k13(rows), "K14": k14(rows)}
-    verdicts = evaluate(results, load_kpi_config().kpis)
+    cfg = load_kpi_config()
+    covered = rows.groupby("semilla").covered.agg(["sum", "count"])
+    results["K13"]["ci"] = boot_ratio(covered["sum"].to_numpy(), covered["count"].to_numpy(),
+                                      cfg.params, "K13")
+    if len(covered) > 1 and results["K14"]["value"] is not None:
+        results["K14"]["ci"] = width_interval(rows, cfg.params)
+    verdicts = evaluate(results, cfg.kpis)
     details = {"coverage": results["K13"]["value"], **results["K14"]["detail"]}
     daily = rows.groupby("semilla").agg(evaluables=("covered", "size"),
                                         cobertura=("covered", "mean"))
@@ -100,7 +122,7 @@ def write_report(root: Path = RUNS_ROOT, out: Path = REPORTS, smoke: bool = Fals
     ]
     out.mkdir(parents=True, exist_ok=True)
     (out / "f12.md").write_text("\n".join(lines), encoding="utf-8")
-    return details
+    return {**details, "kpis": results}
 
 
 if __name__ == "__main__":

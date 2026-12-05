@@ -12,6 +12,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from confluent_kafka import Producer
+from pydantic import BaseModel
 
 from analytics.f4 import estimate_outcomes
 from contracts.payloads import Calibration, CalibrationCell, make_envelope
@@ -93,7 +94,12 @@ def fit_runs(runs: list[Path]) -> Fit:
                order_limits(errors.error_s, cfg.alpha), len(errors))
 
 
-def publish(fit: Fit) -> Calibration:
+class PublishedCells(BaseModel):
+    alpha: float
+    cells: list[CalibrationCell]
+
+
+def publish(fit: Fit | PublishedCells) -> Calibration:
     # Serialise local publications. Two CLI jobs can finish fitting within the same UTC second.
     RUNS_ROOT.mkdir(exist_ok=True)
     with (RUNS_ROOT / ".calibration-version").open("a+") as ledger:
@@ -129,9 +135,13 @@ def publish(fit: Fit) -> Calibration:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--runs", nargs="+", type=Path, help="existing calibration run directories")
+    inputs = parser.add_mutually_exclusive_group()
+    inputs.add_argument("--precomputed", type=Path, help="publish stored E4 cells")
+    inputs.add_argument("--runs", nargs="+", type=Path, help="existing calibration run directories")
     args = parser.parse_args()
-    cal = publish(fit_runs(args.runs or calibration_runs()))
+    fit = (PublishedCells.model_validate_json(args.precomputed.read_text()) if args.precomputed
+           else fit_runs(args.runs or calibration_runs()))
+    cal = publish(fit)
     print(f"Published calibration {cal.version} ({len(cal.cells)} cells)")
 
 

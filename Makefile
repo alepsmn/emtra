@@ -49,18 +49,18 @@ baseline:
 experiments:
 	uv run python -m experiments $(if $(SMOKE),--smoke)
 
-demo-final:
-	@echo "TODO WP12"
+demo-final: check-live-processes
+	scripts/demo_final.sh
 
 dbt:
 	mkdir -p data
 	uv run dbt build --project-dir cloud/dbt --profiles-dir cloud/dbt
 
 calibrate:
-	uv run python -m analytics.calibrate $(if $(RUNS),--runs $(RUNS))
+	uv run python -m analytics.calibrate $(if $(RUNS),--runs $(RUNS)) $(if $(PRECOMPUTED),--precomputed $(PRECOMPUTED))
 
-it-resilience:
-	@echo "TODO WP12"
+it-resilience: check-live-processes
+	uv run python -m experiments.e5
 
 docs:
 	@echo "TODO WP13"

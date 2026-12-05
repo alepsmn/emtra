@@ -1,0 +1,2 @@
+faults:
+  - {type: dispatch_delay, severity: high, line_id: "19", t0: "08:00"}

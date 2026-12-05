@@ -1,0 +1,17 @@
+{
+  "seed": 32,
+  "alert_id": "7b89be67-52e9-564a-9e68-62dedf68b729",
+  "segment_id": 1,
+  "line_id": "19",
+  "decided_at": "2026-11-16 07:47:30+00:00",
+  "rank1": {
+    "stop_id": "S04",
+    "line_id": "19",
+    "alpha": 0.6,
+    "hold_max_s": 120.0
+  },
+  "with_hold": "2026-11-16 08:00:00+00:00",
+  "without_hold": "2026-11-16 08:15:00+00:00",
+  "separates": true,
+  "last_screened": 32
+}

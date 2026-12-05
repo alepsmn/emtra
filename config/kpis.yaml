@@ -27,11 +27,20 @@ kpis:
        op: "<=", target: 1, unit: "alerts"}
   K8: {name: "Recall EWMA+CUSUM minus Shewhart at the same ARL0", experiments: [E2],
        op: ">=", target: 0, unit: "recall difference"}
+  K9: {name: "Rank-one positive damping with paired CI above zero", experiments: [E3],
+       op: ">=", target: 0.70, unit: "ratio"}
+  K10: {name: "Ranking runtime p95", experiments: [E3], op: "<=", target: 120, unit: "s"}
+  K11: {name: "Decisions with a recovery verification", experiments: [E5],
+        op: ">=", target: 1, unit: "ratio"}
   K12: {name: "Largest absolute difference of derived and true MAE across horizon bands",
         experiments: [E1], op: "<=", target: 5, unit: "s"}
   K13: {name: "Detected-arrival interval coverage",
         experiments: [E4], op: "within", target: 0.90, tolerance: 0.02, unit: "ratio"}
   K14: {name: "Median cell width minus median single interval width",
         experiments: [E4], op: "<=", target: 0, unit: "s"}
+  K15: {name: "Passenger query p95 at 50 requests/s", experiments: [E5],
+        op: "<", target: 200, unit: "ms"}
+  K16: {name: "Distinct MQTT IDs missing in Kafka", experiments: [E5],
+        op: "<=", target: 0, unit: "messages"}
   K17: {name: "action_required alerts per service hour", experiments: [E2],
         op: "<=", target: 2, unit: "alerts/h"}

@@ -15,7 +15,7 @@ from emtra_common.config import CONFIG_DIR, ROOT, load_model
 from experiments.kpis import Params
 
 KPI_CONFIG = CONFIG_DIR / "kpis.yaml"
-OPS = {">=": operator.ge, "<=": operator.le}
+OPS = {">=": operator.ge, "<=": operator.le, "<": operator.lt}
 SEV_COLORS = {"low": "#9cc4f2", "medium": "#4f8fdd", "high": "#1f5fb0"}   # one hue, light -> dark
 
 
@@ -23,7 +23,7 @@ class Target(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: str
     experiments: list[str]   # runs the KPI is measured on, pooled; shown under the first
-    op: Literal[">=", "<=", "within"]
+    op: Literal[">=", "<=", "<", "within"]
     target: float
     unit: str
     tolerance: float = 0.0

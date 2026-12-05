@@ -3,7 +3,7 @@
 F12 uses scored rows from a shared fit and evaluation. PASS/FAIL belongs to report.py.
 
 Intervals: Wilson for proportions, bootstrap over runs (or over faults, one per run, for K6)
-for the rest; `ci` is None where none is defined (p95 of K2, difference of K8).
+for the rest. H5 adds paired intervals over runs for K8 and K12.
 """
 
 import gzip
@@ -61,6 +61,10 @@ def _percentiles(vals: np.ndarray, conf: float) -> tuple[float, float]:
     return float(lo), float(hi)
 
 
+def resampled_days(n: int, p: Params, name: str) -> np.ndarray:
+    return rng(p.bootstrap_seed, "wp12.days", name).integers(n, size=(p.bootstrap_resamples, n))
+
+
 def boot_ratio(num: np.ndarray, den: np.ndarray, p: Params, name: str):  # noqa: ANN201
     """CI of sum(num)/sum(den) resampling runs."""
     if len(num) < 2:
@@ -113,7 +117,12 @@ def k2(runs: list[Path], p: Params) -> Result:
         m = tr.merge(ar, on=KEY, suffixes=("_true", "_der"))
         errs.append((m.arrival_time_der - m.arrival_time_true).abs().dt.total_seconds().to_numpy())
     e = np.concatenate(errs) if errs else np.array([])
-    return _res(float(np.quantile(e, 0.95)) if len(e) else None, None, len(e))
+    ci = None
+    if len(errs) > 1 and all(len(day) for day in errs):
+        draws = [np.quantile(np.concatenate([errs[i] for i in draw]), .95)
+                 for draw in resampled_days(len(errs), p, "K2")]
+        ci = _percentiles(np.array(draws), p.confidence)
+    return _res(float(np.quantile(e, 0.95)) if len(e) else None, ci, len(e))
 
 
 def false_never_fulfilled(nf: pd.DataFrame, truth: pd.DataFrame, tolerance_s: float) -> int:
@@ -261,13 +270,21 @@ def k7(runs: list[Path], p: Params) -> Result:
 
 
 def k8(runs: list[Path], p: Params) -> Result:
-    ke, n, _ = _recall_and_delays(runs, p)
-    ks, _, _ = _recall_and_delays(runs, p, shewhart=True)
+    paired = []
+    for run in runs:
+        detected, count, _ = _recall_and_delays([run], p)
+        if count:
+            shewhart, _, _ = _recall_and_delays([run], p, shewhart=True)
+            paired.append((_seed(run), detected, shewhart, count))
+    by_seed = pd.DataFrame(paired, columns=["seed", "ewma", "shewhart", "count"])
+    totals = by_seed.groupby("seed").sum()
+    ke, ks, n = map(int, totals.sum())
     if not n:
         return _res(None, None, 0)
     fe, de = _per_run_rates(runs, p, "line_week")
     fs, ds = _per_run_rates(runs, p, "line_week", shewhart=True)
-    return _res((ke - ks) / n, None, n, recall_ewma_cusum=ke / n, recall_shewhart=ks / n,
+    ci = boot_ratio((totals.ewma - totals.shewhart).to_numpy(), totals["count"].to_numpy(), p, "K8")
+    return _res((ke - ks) / n, ci, n, recall_ewma_cusum=ke / n, recall_shewhart=ks / n,
                 false_alerts_ewma_cusum=float(fe.sum() / de.sum()) if len(fe) else None,
                 false_alerts_shewhart=float(fs.sum() / ds.sum()) if len(fs) else None)
 
@@ -276,19 +293,28 @@ def k12(runs: list[Path], p: Params) -> Result:
     """Worst horizon gap between pooled MAEs; retain both populations and MAEs per band."""
     bands = [label for _, _, label in band_config().horizon_bands]
     cells = pd.DataFrame(index=pd.Index(bands, name="horizon_band"))
+    boot_mae = []
+    draw = resampled_days(len(runs), p, "K12") if runs else []
     for source, file in [("derived", "arrivals"), ("truth", "truth_arrivals")]:
         totals = pd.DataFrame(0.0, index=cells.index, columns=["sum", "count"])
+        daily = []
         for run in runs:
             estimates = pd.read_parquet(run / "estimates.parquet")
             arrivals = pd.read_parquet(run / f"{file}.parquet")
             rows = estimate_outcomes(estimates, arrivals)
             errors = rows.error_s.abs().groupby(rows.horizon_band).agg(["sum", "count"])
+            daily.append(errors.reindex(bands, fill_value=0).to_numpy())
             totals = totals.add(errors, fill_value=0)
+        if daily:
+            sample = np.stack(daily)[draw].sum(axis=1)
+            boot_mae.append(sample[:, :, 0] / np.where(sample[:, :, 1], sample[:, :, 1], np.nan))
         cells[f"n_{source}"] = totals["count"].astype(int)
         cells[f"mae_{source}_s"] = totals["sum"] / totals["count"].where(totals["count"] > 0)
     cells["delta_s"] = (cells.mae_derived_s - cells.mae_truth_s).abs()
     worst = float(cells.delta_s.max()) if cells.delta_s.notna().all() else None
-    return _res(worst, None, int(cells.n_derived.sum()),
+    ci = (_percentiles(np.abs(boot_mae[0] - boot_mae[1]).max(axis=1), p.confidence)
+          if worst is not None and len(runs) > 1 else None)
+    return _res(worst, ci, int(cells.n_derived.sum()),
                 by_horizon=cells.reset_index().to_dict("records"))
 
 
