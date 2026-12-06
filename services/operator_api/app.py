@@ -18,6 +18,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
 
 from contracts.payloads import Candidate, Decision
+from emtra_common.bands import _local  # Europe/Madrid, as the dashboard
 from services.operator_api.core import (
     Conflict,
     DecisionBody,
@@ -119,7 +120,7 @@ table {{ border-collapse: collapse; }} td, th {{ border: 1px solid #999; padding
 </style></head><body>
 <h1>Alerta {html.escape(str(alert_id))}</h1>
 <p>Recomendación <code>{html.escape(str(r.recommendation_id))}</code>
- ({html.escape(last.event_time.isoformat())}):
+ ({html.escape(_local(last.event_time).strftime("%d/%m/%Y %H:%M:%S"))}, hora de Madrid):
  <span class="{'fallback' if r.fallback else ''}">{html.escape(kind)}</span></p>
 <p>{state}</p>
 <table><tr><th>Rank</th><th>Acción</th><th>Dónde</th><th>A (pax·min)</th><th>IC 95 %</th>

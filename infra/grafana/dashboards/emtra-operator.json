@@ -125,6 +125,71 @@
   },
   "panels": [
     {
+      "id": 13,
+      "type": "stat",
+      "title": "Hora simulada",
+      "description": "Hora de Madrid del último sondeo registrado en el fog (el watermark del Ingestor, a un sondeo de 30 s como mucho). A 60× una banda de 15 min pasa en 15 s.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "fogstore"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "fogstore"
+          },
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT to_char(max(polled_at) AT TIME ZONE 'Europe/Madrid', 'HH24:MI') AS \"Hora simulada\"\nFROM estimates\nWHERE $__timeFilter(polled_at) OR polled_at > $__timeTo()"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^Hora simulada$/"
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "text": {
+          "valueSize": 72
+        }
+      }
+    },
+    {
       "id": 7,
       "type": "stat",
       "title": "Alertas activas",
@@ -134,10 +199,10 @@
         "uid": "fogstore"
       },
       "gridPos": {
-        "x": 0,
+        "x": 6,
         "y": 0,
-        "w": 8,
-        "h": 3
+        "w": 6,
+        "h": 5
       },
       "targets": [
         {
@@ -197,10 +262,10 @@
         "uid": "fogstore"
       },
       "gridPos": {
-        "x": 8,
+        "x": 12,
         "y": 0,
-        "w": 8,
-        "h": 3
+        "w": 6,
+        "h": 5
       },
       "targets": [
         {
@@ -260,10 +325,10 @@
         "uid": "fogstore"
       },
       "gridPos": {
-        "x": 16,
+        "x": 18,
         "y": 0,
-        "w": 8,
-        "h": 3
+        "w": 6,
+        "h": 5
       },
       "targets": [
         {
@@ -311,7 +376,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 3,
+        "y": 5,
         "w": 24,
         "h": 7
       },
@@ -409,7 +474,7 @@
       "description": "Regularidad de las líneas de alta frecuencia. Un c_vh menor indica mayor regularidad.",
       "gridPos": {
         "x": 0,
-        "y": 10,
+        "y": 12,
         "w": 12,
         "h": 7
       },
@@ -498,7 +563,7 @@
       "description": "Proporción de llegadas puntuales en líneas de baja frecuencia. Un porcentaje mayor indica más puntualidad.",
       "gridPos": {
         "x": 12,
-        "y": 10,
+        "y": 12,
         "w": 12,
         "h": 7
       },
@@ -588,7 +653,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 17,
+        "y": 19,
         "w": 6,
         "h": 7
       },
@@ -702,7 +767,7 @@
       },
       "gridPos": {
         "x": 6,
-        "y": 17,
+        "y": 19,
         "w": 10,
         "h": 7
       },
@@ -851,7 +916,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 17,
+        "y": 19,
         "w": 8,
         "h": 7
       },
@@ -1033,7 +1098,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 24,
+        "y": 26,
         "w": 16,
         "h": 7
       },
@@ -1103,7 +1168,7 @@
       "title": "Decisión",
       "gridPos": {
         "x": 16,
-        "y": 24,
+        "y": 26,
         "w": 8,
         "h": 7
       },
@@ -1122,7 +1187,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 31,
+        "y": 33,
         "w": 24,
         "h": 7
       },
