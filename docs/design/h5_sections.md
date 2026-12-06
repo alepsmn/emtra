@@ -76,8 +76,10 @@ Documento de trabajo del segundo incremento. El documento H5 = H4 entregado (`EM
 | The fog asks for a new recommendation whenever the alert's distance to the range moves | Once an alert has a decision (declined included) no further recommendation is requested; the page and the dashboard show the recommendation decided on | After the decision the loop is verifying: a new ranking would offer actions that will not be taken |
 | The world keeps running while the operator decides; the fallback covers a late answer | Demo-only option: the simulated world pauses at the first recommendation of an alert until a decision arrives (at most 5 minutes), then resumes without a jump in simulated time; off by default | At 60× a band lasts 15 s: in a recorded demo the operator would have no time to read the ranking |
 | F4 classifies an estimate without an arrival in its matching window as never fulfilled (§3.4) | Only estimates whose whole window fits before the last input poll contribute to accuracy. Each cell reports censored estimates separately | On clean seed 3000 all 182 unmatched estimates had incomplete follow-up |
+| The passenger service returns an interval and occupancy, with notices (Table 41, F12, F13) | `GET /arrival` returns the next bus at the latest poll of the stop and line, with its UTC poll time, the interval and the confidence of its segment; empty interval while there is no calibration or cell. `GET /stops` lists the stops and their lines. No occupancy and no notices | A separately served passenger page needs to discover stops and lines, and the poll time to interpret the estimate; occupancy needs passenger counts, which are design only |
+| Calibration scheduled daily in the cloud, validated against the truth of the simulation (FR08, D6) | An on-demand batch calibrates on the arrivals detected by the Ingestor in the calibration runs and publishes the three cell levels in one message, versioned by its start of validity; the fog replaces its cells atomically. K13 is measured against detected arrivals; coverage against true arrivals is reported beside it | Production only has detected arrivals. A fresh version lets a recalibration travel through the bridge |
 
-> Criterio: van las filas de `DEVIATIONS.md` que cambian el diseño; las de detalle de implementación, no (de WP9 van la 37 y la 39; la 38 y la 40 son detalle). Revisión de las filas 37–46 en el bloque §4 de WP13.
+> Criterio: van las filas de `DEVIATIONS.md` que cambian el diseño; las de detalle de implementación, no. Filas 37–46: van la 37, la 39, la 41 (ya estaban) y la 42 y la 43 (añadidas en WP13). La 38 y la 40 son detalle de implementación; la 44, la 45 y la 46 son de validación y demo, y su contenido ya está en 7.3 y 6.6.
 
 **A.4 — Frases del H4 que hablaban de H5 en futuro.**
 
@@ -222,6 +224,24 @@ E5 uses a separate world and seed. During the Kafka outage, FogStore continues t
 
 > Destino (13.1.2): la tabla K9–K16 va en 7.3 tras la tabla de KPI del primer incremento; las poblaciones, al final de 7.3; la discusión se reparte entre 7.4 (comparaciones) y 7.5 (causas). Cifras: `experiments/reports/h5.md`, `h4.md`, `f4.md`, `f12.md`, `recall_tradeoff.md`, `runs/e3/results.json`, `runs/e5/results.json`; figuras de `scripts/h5_figures.py`.
 
+### C.0 — 7.1: pruebas del segundo incremento
+
+> Recuentos: `docs/design/generated/tests_summary.md` (tests de aceptación recogidos por paquete, con los extra de cada WP). Las filas de H4 no se tocan.
+
+:: add-rows "Table 55"
+
+| Package | Acceptance tests | What they check |
+|---|---|---|
+| Cloud tier: bridge, sink, dbt | 11 | No loss or duplicate during a Kafka outage or a bridge restart, retained cloud-to-fog messages, sink partitions, dbt staging |
+| Paired simulation and ranking (F10) | 13 | Corridor state in the request, zero damping for identical policies, ranking by A, budget, fallback when the cloud is silent |
+| Decision and verification (F11) | 14 | Hold applied from the decision until the recovery, one decision per recommendation, recovered and horizon cases, the closed loop |
+| Estimate accuracy (F4) | 4 | Pairing rules, dbt model equal to the pandas reference, derived against true arrivals |
+| Passenger interval (F12) | 10 | Finite-sample quantiles, cell fallback, interval never negative, coverage and width, API contract |
+| Validation of the second increment | 5 | E3 smoke run, report with all KPIs, final demonstration from end to end |
+| Document material | 9 | Generated material, figures, recall trade-off, document builder, demonstration clock |
+
+:: replace "Table 55. Acceptance tests of the first increment." => "Table 55. Acceptance tests of both increments."
+
 ### C.1 — 7.2: cómo se observa cada KPI del segundo incremento (David Luengo)
 
 > La tabla 56 del H4 ya tiene filas K9–K16 (pregunta, objetivo, incremento). Lo que faltaba es la unidad de observación y de dónde sale el objetivo; va en una tabla aparte para no cambiar las columnas de la 56. Orígenes: `KPIS.md` (objetivos propuestos y congelados el 30-nov en `config/kpis.yaml`), `config/reliability.yaml` (presupuesto) y la tabla 39 (D4).
@@ -249,7 +269,7 @@ Table H5-6 adds, for the KPIs of the second increment, what a single observation
 
 :: insert-after "7.3. Validation method and results"
 
-**How to read the KPI tables.** Each row gives the measured value, its 95% confidence interval, the number of observations n behind it, the target and the verdict. The interval says how much the value could move with other seeds: a PASS whose interval crosses the target is weaker than one far from it. A FAIL means that the value misses a target fixed before measuring. In this project a target is never lowered after the measure: the cause is measured and reported (Section 7.5), and the target stays. Figure H5-4 puts the 17 KPIs on one scale: each value is divided by its target so that 1 is the target and the right side means met.
+**How to read the KPI tables.** Each row gives the measured value with its 95% confidence interval, the number of observations n behind it, the target, and whether it is met. The interval says how much the value could move with other seeds: a PASS whose interval crosses the target is weaker than one far from it. A FAIL means that the value misses a target fixed before measuring. In this project a target is never lowered after the measure: the cause is measured and reported (Section 7.5), and the target stays. Figure H5-4 puts the 17 KPIs on one scale: each value is divided by its target so that 1 is the target and the right side means met.
 
 ![Figure H5-4. The 17 KPIs against their targets. Look at which side of the vertical line each dot falls and how far its interval reaches: K3, K5 and K6 are the three not met.](figures/h5_kpis.png)
 
@@ -264,18 +284,18 @@ Table H5-6 adds, for the KPIs of the second increment, what a single observation
 
 The second increment adds eight KPIs (Table H5-7). They are measured on three more experiments: E3 for the ranking, E4 for the passenger interval and E5 for the full stack with the cloud down.
 
-| KPI | Experiment and measure | Value | 95% CI | n | Target | Verdict |
-|---|---|---:|---|---:|---|---|
-| K9 | E3 · Rank-one positive damping with paired CI above zero | 1 | [0.80639, 1] | 16 | >= 0.7 ratio | PASS |
-| K10 | E3 · Ranking runtime p95 | 0.48375 | [0.40724, 0.64441] | 16 | <= 120 s | PASS |
-| K11 | E5 · Decisions with a recovery verification | 1 | [0.20655, 1] | 1 | >= 1 ratio | PASS |
-| K12 | E1 · Largest absolute difference of derived and true MAE across horizon bands | 1.5687 | [1.5223, 1.6228] | 616584 | <= 5 s | PASS |
-| K13 | E4 · Detected-arrival interval coverage | 0.89933 | [0.897, 0.90183] | 616584 | 0.9 ± 0.02 ratio | PASS |
-| K14 | E4 · Median cell width minus median single interval width | -15 | [-15, -15] | 616584 | <= 0 s | PASS |
-| K15 | E5 · Passenger query p95 at 50 requests/s | 15.116 | [14.986, 15.255] | 3000 | < 200 ms | PASS |
-| K16 | E5 · Distinct MQTT IDs missing in Kafka | 0 | — | 6597 | <= 0 messages | PASS |
+| KPI | Value (95% CI) | n | Target | Met |
+|---|---|---|---|---|
+| K9 Scenarios where rank one reduces the excess wait with 95% confidence | 100% (81–100%) | 16 | ≥ 70% | Yes |
+| K10 Ranking time, 95th percentile | 0.48 s (0.41–0.64 s) | 16 | ≤ 120 s | Yes |
+| K11 Decisions followed by a recovery check | 100% (21–100%) | 1 | 100% | Yes |
+| K12 Largest MAE difference, detected against true arrivals | 1.6 s (1.5–1.6 s) | 616,584 | ≤ 5 s | Yes |
+| K13 Coverage of the 90% interval | 0.899 (0.897–0.902) | 616,584 | 0.90 ± 0.02 | Yes |
+| K14 Median width per cell minus single interval | −15 s | 616,584 | ≤ 0 | Yes |
+| K15 Passenger query, 95th percentile at 50 requests/s | 15.1 ms (15.0–15.3 ms) | 3,000 | < 200 ms | Yes |
+| K16 Messages lost with the cloud unreachable | 0 | 6,597 | 0 | Yes |
 
-*Table H5-7. K9–K16. K14 compares median interval widths of 147 s and 162 s. K16 enumerates the messages of a single run, so a sampling interval does not apply. K11 measures verification, including a verified failure to recover.*
+*Table H5-7. KPIs of the second increment. K14 compares median widths of 147 s and 162 s; its bootstrap interval is the single value −15 s. K16 counts every message of one run, so no sampling interval applies. K11 also counts a verified failure to recover.*
 
 :: insert-before "7.4. Comparison with other approaches"
 
