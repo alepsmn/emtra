@@ -120,4 +120,4 @@ Un WP por sesión, en el orden de `PLAN.md`.
 - **Llegada derivada**: punto medio entre la última instantánea con el bus acercándose y la primera en que ya no aparece.
 - **Nunca cumplida**: estimación de un bus que desaparece sin llegada derivada.
 - **CRN**: common random numbers — mismas semillas con acción y sin acción.
-- **D (amortiguación)** = 1 − A_action / A_no_action, A = exceso de espera acumulado de todos los pasajeros del corredor hasta la recuperación.
+- **D (amortiguación)** = 1 − media(A_acción) / media(A_no acción) sobre las R réplicas pareadas (CRN), con IC 95 % por bootstrap pareado. A = exceso de espera de la cohorte de pasajeros (todas las líneas) que llega en la hora siguiente al estado: espera real completa menos espera hasta el siguiente bus del horario; la simulación sigue 30 min para que esas esperas terminen (WP8; DEVIATIONS 34, 36).
