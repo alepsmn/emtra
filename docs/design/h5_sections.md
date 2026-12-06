@@ -4,7 +4,7 @@ Documento de trabajo del segundo incremento. El documento H5 = H4 entregado (`EM
 
 > Notas en español entre `>`: instrucciones para vosotros; el builder no las pega. Texto en inglés: va al documento.
 >
-> **Estado a 3 de diciembre de 2026.** WP7–WP11 integrados en main. WP12 en revisión en la rama de validación. WP13 pendiente.
+> **Estado a 6 de diciembre de 2026.** WP0–WP13 hechos (WP13 en revisión en `wp-13-docs`).
 >
 > **Fuentes.** REPORT de WP7–WP12, `experiments/reports/h5.md` y filas 31–46 de `docs/DEVIATIONS.md`.
 >
@@ -18,6 +18,8 @@ Documento de trabajo del segundo incremento. El documento H5 = H4 entregado (`EM
 > - `:: replace-table "Table N"` / `:: add-rows "Table N"` (o el texto de la primera celda de cabecera, si la tabla no tiene pie), seguidas de una tabla markdown con cabecera.
 > - `:: remove-figure "Figure N"` / `:: replace-figure "Figure N"` (seguida de `![pie](ruta)`).
 > - `:: insert-before "X"` / `:: insert-after "X"`: el párrafo que empieza por X, único. `:: append-to "título"`: al final de esa sección. `:: replace-section "título"`: sustituye título y cuerpo de esa sección.
+>
+> - `:: new-annex "Annex X. Título"`: anexo nuevo tras el último (texto opcional debajo). `:: move "Table N" => "Annex X"` / `:: move "Figure N" => "Annex X"`: la tabla o figura, con su pie, al final de ese anexo. `:: move-section "4.3. …" => "Annex X"`: la sección entera al final del anexo, renumerada (4.3 → X.n). `:: drop-page-breaks "título A" => "título B"`: quita los saltos de página manuales entre A y B salvo los que abren capítulo.
 >
 > El contenido de una directiva llega hasta la siguiente directiva o el siguiente `##`. Si una directiva no se puede aplicar sin interpretarla, el builder la lista y sale con código ≠ 0.
 
@@ -409,3 +411,119 @@ The second increment adds eight KPIs (Table H5-7). They are measured on three mo
 - **Recall without paying in false alerts:** the analysis of Table H5-9 shows that a lower threshold only buys recall in segment 2, at up to four times the false-alert target. What is missing is a better signal there, not a lower threshold: the headway-gap rule above, judged on recall and false alerts together, and a per-segment baseline that accounts for the higher spread at the end of the corridor.
 
 > "Per-segment baseline": el baseline actual ya es por línea, tramo y grupo de banda (σ₀ por celda). Si eso ya cubre lo que se dice, quitad esa parte; no está medido que otro baseline ayude.
+
+---
+
+## E. Límite de 50 páginas: material de referencia a anexos
+
+> Decisión de Milton (6-dic): el cuerpo (capítulos 1–8, sin portada ni índices) cabe en 50 páginas; el texto se queda y el material de referencia pasa a dos anexos nuevos, con su número de tabla o figura (el builder renumera en orden de documento, así que las referencias del texto siguen valiendo). Se quedan en el cuerpo: tabla 1 (objetivos), 25 y 26 y figura 1 (actores y caso de uso general), 39 (decisiones), figura 17 y tabla 41 (componentes), 53 y H5-1 (integración), 56, 57 y H5-7 (KPIs), figuras H5-4 (resumen de KPIs), 22 (detección por tipo y tramo), 23 (recall frente a falsas alarmas) y H5-5 (E3), y figura H5-3 (dashboard). Con eso el cuerpo queda en ~44 páginas de LibreOffice (≈41 en Google Docs). Estas directivas van al final porque mueven también tablas y figuras que crean los bloques B y C.
+
+:: new-annex "Annex D. Use cases, sequence diagrams and requirements"
+
+This annex holds the detail of Chapter 4: one diagram and one table per use case, the sequence diagrams that connect them, and the tables of functional and non-functional requirements.
+
+:: move-section "4.3. Use Case 01" => "Annex D"
+:: move-section "4.4. Use Case 02" => "Annex D"
+:: move-section "4.5. Use Case 03" => "Annex D"
+:: move-section "4.6. Use Case 04" => "Annex D"
+:: move-section "4.7. Use Case 05" => "Annex D"
+:: move-section "4.8. Use Case 06" => "Annex D"
+:: move-section "4.9. Use Case 07" => "Annex D"
+:: move-section "4.10. Use Case 08" => "Annex D"
+:: move-section "4.11. Use Case 09" => "Annex D"
+:: move-section "4.12. Use Case 10" => "Annex D"
+:: move-section "4.13. Sequence Diagrams" => "Annex D"
+
+:: append-to "Annex D. Use cases, sequence diagrams and requirements"
+
+### D.12. Requirements
+
+:: move "Table 37" => "Annex D"
+:: move "Table 38" => "Annex D"
+
+:: insert-before "4.14. Functional Requirements"
+
+Annex D details the ten use cases, each with its diagram and its table (Sections D.1 to D.10), and the four sequence diagrams that connect them (Section D.11).
+
+:: new-annex "Annex E. Supporting tables and figures"
+
+This annex holds the tables and figures that the chapters cite but do not need inline, in the order in which they are cited.
+
+### E.1. Context of the project (Chapter 2)
+
+:: move "Table 2" => "Annex E"
+:: move "Table 3" => "Annex E"
+:: move "Table 4" => "Annex E"
+:: move "Table 5" => "Annex E"
+:: move "Table 6" => "Annex E"
+:: move "Table 7" => "Annex E"
+:: move "Table 8" => "Annex E"
+
+:: append-to "Annex E. Supporting tables and figures"
+
+### E.2. State of the art (Chapter 3)
+
+:: move "Table 9" => "Annex E"
+:: move "Table 10" => "Annex E"
+:: move "Table 11" => "Annex E"
+:: move "Table 12" => "Annex E"
+:: move "Table 13" => "Annex E"
+:: move "Table 14" => "Annex E"
+:: move "Table 15" => "Annex E"
+:: move "Table 16" => "Annex E"
+:: move "Table 17" => "Annex E"
+:: move "Table 18" => "Annex E"
+:: move "Table 19" => "Annex E"
+:: move "Table 20" => "Annex E"
+:: move "Table 21" => "Annex E"
+:: move "Table 22" => "Annex E"
+:: move "Table 23" => "Annex E"
+:: move "Table 24" => "Annex E"
+
+:: append-to "Annex E. Supporting tables and figures"
+
+### E.3. Design (Chapter 5)
+
+:: move "Figure 16" => "Annex E"
+:: move "Table 40" => "Annex E"
+:: move "Table 42" => "Annex E"
+:: move "Table 43" => "Annex E"
+:: move "Figure 18" => "Annex E"
+:: move "Table 44" => "Annex E"
+:: move "Table 45" => "Annex E"
+:: move "Table 46" => "Annex E"
+:: move "Table 47" => "Annex E"
+:: move "Table 48" => "Annex E"
+:: move "Table 49" => "Annex E"
+:: move "Table 50" => "Annex E"
+
+:: append-to "Annex E. Supporting tables and figures"
+
+### E.4. Prototype implementation (Chapter 6)
+
+:: move "Table 51" => "Annex E"
+:: move "Table 52" => "Annex E"
+:: move "Table 54" => "Annex E"
+:: move "Figure 19" => "Annex E"
+:: move "Figure H5-1" => "Annex E"
+:: move "Figure H5-2" => "Annex E"
+:: move "Table H5-2" => "Annex E"
+:: move "Table H5-3" => "Annex E"
+:: move "Table H5-4" => "Annex E"
+:: move "Table H5-5" => "Annex E"
+
+:: append-to "Annex E. Supporting tables and figures"
+
+### E.5. Tests and validation (Chapter 7)
+
+:: move "Table 55" => "Annex E"
+:: move "Table H5-6" => "Annex E"
+:: move "Table 58" => "Annex E"
+:: move "Table H5-8" => "Annex E"
+:: move "Table 59" => "Annex E"
+:: move "Table H5-9" => "Annex E"
+:: move "Figure H5-6" => "Annex E"
+:: move "Figure 24" => "Annex E"
+:: move "Figure H5-7" => "Annex E"
+
+:: drop-page-breaks "Introduction and executive summary" => "Annex A. Work Organization Chart"

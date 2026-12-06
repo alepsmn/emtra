@@ -40,8 +40,12 @@ TABLE_WIDTH = 9900   # dxa, as the tables of the base
 W = qn("w:p"), qn("w:tbl")
 LABEL = r"(?:\d+|H5-\d+)"
 DIRECTIVE = re.compile(r'^:: ([a-z-]+) "((?:[^"\\]|\\.)*)"(?: => "((?:[^"\\]|\\.)*)")?\s*$')
-WORKING = re.compile(r"^(#{2,4} [A-E](\.\d+)?\b|\*\*[A-E]\.\d+ — |---\s*$)")
-NO_BODY = {"replace", "replace-paragraph", "replace-paragraph-start", "set-cell", "remove-figure"}
+WORKING = re.compile(r"^(#{2,4} [A-E](\.\d+)? — |\*\*[A-E]\.\d+ — |---\s*$)")
+NO_BODY = {"replace", "replace-paragraph", "replace-paragraph-start", "set-cell", "remove-figure",
+           "move", "move-section", "drop-page-breaks"}
+OPTIONAL_BODY = {"new-annex"}
+TWO_ARGS = {"replace", "replace-paragraph", "replace-paragraph-start", "set-cell", "move",
+            "move-section", "drop-page-breaks"}
 WITH_BODY = {"replace-table", "add-rows", "replace-figure", "insert-before", "insert-after",
              "append-to", "replace-section"}
 
@@ -74,14 +78,13 @@ def parse(md: str) -> tuple[list[Directive], list[str]]:
             continue
         if ln.startswith("::"):
             m = DIRECTIVE.match(ln)
-            if not m or m[1] not in NO_BODY | WITH_BODY:
+            if not m or m[1] not in NO_BODY | WITH_BODY | OPTIONAL_BODY:
                 errors.append(f"line {n}: unknown directive: {ln}")
                 cur = None
                 continue
             cur = Directive(n, m[1], m[2].replace('\\"', '"'),
                             m[3].replace('\\"', '"') if m[3] is not None else None)
-            if (cur.value is None) != (cur.name not in {"replace", "replace-paragraph",
-                                                        "replace-paragraph-start", "set-cell"}):
+            if (cur.value is None) != (cur.name not in TWO_ARGS):
                 errors.append(f"line {n}: '=>' {'missing' if cur.value is None else 'unexpected'}"
                               f" in {cur.name}")
             out.append(cur)
@@ -267,17 +270,18 @@ class Builder:
     def level(p) -> int:  # noqa: ANN001
         st = p.find(f"{qn('w:pPr')}/{qn('w:pStyle')}")
         m = re.fullmatch(r"Heading(\d)", st.get(qn("w:val")) if st is not None else "")
-        return int(m[1]) if m else 0
+        return int(m[1]) if m and ptext(p).strip() else 0
 
-    def section_end(self, head):  # noqa: ANN001, ANN201
+    def section_end(self, head, keep_trailing: bool = False):  # noqa: ANN001, ANN201
         """First element after the section of `head` (next heading of the same or a higher
-        level); empty or page-break-only paragraphs right before it stay with the next one."""
+        level); empty or page-break-only paragraphs right before it stay with the next one,
+        unless keep_trailing."""
         lvl = self.level(head)
         el = head.getnext()
         while el is not None and not (el.tag == qn("w:p") and 0 < self.level(el) <= lvl) \
                 and el.tag != qn("w:sectPr"):
             el = el.getnext()
-        while el is not None and el.getprevious() is not head:
+        while not keep_trailing and el is not None and el.getprevious() is not head:
             prev = el.getprevious()
             if prev.tag == qn("w:p") and not ptext(prev).strip() and not has_drawing(prev):
                 el = prev
@@ -296,7 +300,9 @@ class Builder:
         for tr in trs:
             tbl.remove(tr)
         lens = [max(len(re.sub(r"[*`]", "", r[j])) for r in rows) for j in range(n)]
-        weights = [min(max(x, 6), 60) for x in lens]
+        words = [max(len(w) for r in rows for w in re.sub(r"[*`]", "", r[j]).split() or [""])
+                 for j in range(n)]
+        weights = [min(max(x, w + 3, 6), 45) for x, w in zip(lens, words, strict=True)]
         widths = [int(TABLE_WIDTH * w / sum(weights)) for w in weights]
         grid = tbl.find(qn("w:tblGrid"))
         for gc in list(grid):
@@ -364,7 +370,7 @@ class Builder:
                     i += 1
                 out.append(self.table(md_rows(block)))
                 continue
-            if m := re.fullmatch(r"(#{3,4}) (\d+(?:\.\d+)*\. .+)", ln):
+            if m := re.fullmatch(r"(#{3,4}) ((?:\d+|[A-Z])(?:\.\d+)*\. .+)", ln):
                 out.append(para(self.t_h2 if len(m[1]) == 3 else self.t_h3, m[2]))
             elif ln.startswith("#"):
                 raise Unapplied(f"heading without a section number: {ln[:60]}")
@@ -529,6 +535,102 @@ class Builder:
             el = nxt
         for e in new:
             end.addprevious(e)
+
+    # -- annexes ------------------------------------------------------------------------------
+    def annex(self, name: str):  # noqa: ANN201
+        """Heading of an annex, by its label ("Annex D")."""
+        return self.unique([p for p in self.paragraphs() if self.level(p) == 1
+                            and re.match(rf"{re.escape(name)}\. ", ptext(p))], f"annex {name!r}")
+
+    def d_new_annex(self, d: Directive) -> None:
+        """A new annex after the last one, with the page break and heading of the last one."""
+        m = re.fullmatch(r"(Annex [A-Z])\. .+", d.arg)
+        if not m:
+            raise Unapplied(f"new-annex {d.arg!r}: expected 'Annex X. Title'")
+        annexes = [p for p in self.paragraphs() if self.level(p) == 1
+                   and re.match(r"Annex [A-Z]\. ", ptext(p))]
+        if not annexes:
+            raise Unapplied("new-annex: the document has no annex to follow")
+        last = annexes[-1]
+        end = self.section_end(last)
+        brk = last.getprevious()
+        new = []
+        if brk is not None and brk.tag == qn("w:p") and not ptext(brk).strip():
+            new.append(copy.deepcopy(brk))
+        head = copy.deepcopy(last)
+        set_runs(head, d.arg)
+        new.append(head)
+        new += self.elements(d.body)
+        for el in new:
+            end.addprevious(el)
+
+    def d_move(self, d: Directive) -> None:
+        """A table or a figure, with its caption, to the end of an annex."""
+        m = re.fullmatch(rf"(Table|Figure) ({LABEL})", d.arg)
+        if not m:
+            raise Unapplied(f"move {d.arg!r}: expected 'Table N' or 'Figure N'")
+        cap = self.caption(m[1], m[2])
+        block = [cap]
+        item = cap.getprevious()
+        while item is not None and (item.tag in (qn("w:bookmarkStart"), qn("w:bookmarkEnd"))
+                                    or (item.tag == qn("w:p") and not ptext(item).strip()
+                                        and not has_drawing(item))):
+            block.insert(0, item)     # bookmarks and empty spacers between item and caption
+            item = item.getprevious()
+        if item is None or not (item.tag == qn("w:tbl") if m[1] == "Table" else has_drawing(item)):
+            raise Unapplied(f"{d.arg}: no {m[1].lower()} before its caption")
+        end = self.section_end(self.annex(d.value or ""))
+        for el in [item, *block]:
+            end.addprevious(el)
+
+    def d_move_section(self, d: Directive) -> None:
+        """A section (heading and body) to the end of an annex; its number becomes the annex's
+        next one (4.3 -> D.1, 4.3.1 -> D.1.1)."""
+        head = self.heading(d.arg)
+        annex = self.annex(d.value or "")
+        letter = (d.value or "")[-1]
+        end = self.section_end(annex)
+        old = re.match(r"(\d+(?:\.\d+)*)\. ", ptext(head))
+        if not old:
+            raise Unapplied(f"move-section {d.arg!r}: heading without a number")
+        n = sum(1 for p in self.paragraphs() if self.level(p) == 2
+                and re.match(rf"{letter}\.\d+\. ", ptext(p))) + 1
+        stop = self.section_end(head, keep_trailing=True)
+        el, block = head, []
+        while el is not None and el is not stop:
+            block.append(el)
+            el = el.getnext()
+        for b in block:
+            if b.tag == qn("w:p") and self.level(b):
+                t = ptext(b)
+                if t.startswith(old[1] + "."):
+                    replace_span(b, 0, len(old[1]), f"{letter}.{n}")
+            end.addprevious(b)
+
+    def d_drop_page_breaks(self, d: Directive) -> None:
+        """Remove manual page breaks between two headings, except the one that opens a chapter:
+        with the reference material in the annexes they only leave half-empty pages."""
+        start, stop = self.heading(d.arg), self.heading(d.value or "")
+        el, dropped = start.getnext(), 0
+        while el is not None and el is not stop:
+            nxt = el.getnext()
+            if el.tag == qn("w:p"):
+                brs = [b for b in el.iter(qn("w:br")) if b.get(qn("w:type")) == "page"]
+                follows = nxt
+                while follows is not None and follows.tag == qn("w:p") \
+                        and not ptext(follows).strip() and not has_drawing(follows):
+                    follows = follows.getnext()
+                chapter = follows is not None and follows.tag == qn("w:p") \
+                    and self.level(follows) == 1
+                if brs and not chapter:
+                    for b in brs:
+                        b.getparent().remove(b)
+                    if not ptext(el).strip() and not has_drawing(el):
+                        self.body.remove(el)
+                    dropped += 1
+            el = nxt
+        if not dropped:
+            raise Unapplied(f"drop-page-breaks {d.arg!r}: no page break found")
 
     # -- numbering -----------------------------------------------------------------------------
     def renumber(self) -> list[str]:

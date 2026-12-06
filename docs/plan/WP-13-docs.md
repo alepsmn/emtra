@@ -99,6 +99,10 @@ Ni cambios al detector, a `config/` ni a umbrales; ni experimentos nuevos aparte
 
 Subir `EMTRA_H5.docx` a Google Docs y regenerar índice y listas; comprobar paginación; confirmar el límite de páginas; revisar el Anexo A y añadir horas de H5; insertar capturas que falten; vídeo de H5 con subtítulos en inglés, narración de qué panel mirar y qué hora simulada es, plano inicial de 20–30 s del dashboard vacío, modo manual (`DEMO_MANUAL=1`) y los consejos de vídeo de `h4_sections.md`.
 
+### 13.1.9 Límite de 50 páginas (decisión de Milton, 6-dic)
+
+El cuerpo (capítulos 1–8, sin portada, índices, anexos ni referencias) cabe en 50 páginas. El texto se queda; el material de referencia pasa a dos anexos nuevos: D (casos de uso 4.3–4.12, diagramas de secuencia 4.13 y tablas de requisitos) y E (tablas y figuras de apoyo de los capítulos 2, 3, 5, 6 y 7). En el cuerpo se quedan las tablas y figuras clave (lista en el bloque E de `h5_sections.md`). El builder lo hace con directivas genéricas (`new-annex`, `move`, `move-section`, `drop-page-breaks`). Esto amplía 13.1.7 ("ni secciones aparte de 13.1.2 y 13.1.3") y lo sustituye en este punto.
+
 ### Aceptación de 13.1
 
 ```python
