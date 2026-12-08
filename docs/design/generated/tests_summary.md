@@ -19,7 +19,7 @@ One row per work package. Green and red: result of the tests that need no Docker
 | WP10 | 4 | 3 | 0 | 1 | — |
 | WP11 | 10 | 9 | 0 | 1 | — |
 | WP12 | 5 | 3 | 0 | 2 | K1, K9, K10, K11, K15, K16 |
-| WP13 | 9 | 8 | 0 | 1 | — |
+| WP13 | 11 | 10 | 0 | 1 | — |
 
 ## Detail
 
@@ -184,3 +184,5 @@ One row per work package. Green and red: result of the tests that need no Docker
 | WP13 | `test_h5_docx_is_clean` | green | — |
 | WP13 | `test_operator_page_madrid_time` | green | — |
 | WP13 | `test_dashboard_sim_time_panel` | green | — |
+| WP13 | `test_annex_notes_first_reference_only` | green | — |
+| WP13 | `test_h5_docx_body_refs_name_their_annex` | green | — |

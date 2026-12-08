@@ -240,7 +240,7 @@ E5 uses a separate world and seed. During the Kafka outage, FogStore continues t
 | Estimate accuracy (F4) | 4 | Pairing rules, dbt model equal to the pandas reference, derived against true arrivals |
 | Passenger interval (F12) | 10 | Finite-sample quantiles, cell fallback, interval never negative, coverage and width, API contract |
 | Validation of the second increment | 5 | E3 smoke run, report with all KPIs, final demonstration from end to end |
-| Document material | 9 | Generated material, figures, recall trade-off, document builder, demonstration clock |
+| Document material | 11 | Generated material, figures, recall trade-off, document builder and its annex references, demonstration clock |
 
 :: replace "Table 55. Acceptance tests of the first increment." => "Table 55. Acceptance tests of both increments."
 
