@@ -114,13 +114,21 @@ Lectura: bajar el umbral solo gana recall en el tramo 2 (el tramo 1 está en 19�
 | EMTRA_H4 (entregado) | 101 | 77 (págs. 12–88) | ≈ 72 |
 | EMTRA_H5 sin mover nada | 117 | 93 | ≈ 87 |
 | EMTRA_H5 sin ninguna tabla ni figura en el cuerpo (medida de viabilidad) | 130 | 52 | ≈ 49 |
-| **EMTRA_H5 entregable** | **118** | **43 (págs. 12–54)** | **≈ 40** |
+| EMTRA_H5 primera entrega de WP13 (6-dic) | 118 | 43 (págs. 12–54) | ≈ 40 |
+| EMTRA_H5 revisión, con la tabla 51 en el anexo E (medida de control) | 119 | 46 (págs. 12–57) | ≈ 43 |
+| **EMTRA_H5 entregable (revisión 8-dic)** | **119** | **47 (págs. 12–58)** | **≈ 44** |
 
 Cómo se llega a 43 (13.1.9, bloque E de `h5_sections.md`): las secciones 4.3–4.13 (casos de uso y secuencias) y las tablas de requisitos pasan al anexo D; 55 tablas y figuras de apoyo pasan al anexo E con su pie, ordenadas por capítulo; se quitan los saltos de página manuales del cuerpo que quedaban dejando medias páginas vacías (salvo los que abren capítulo). En el cuerpo se quedan: tabla 1 (objetivos), actores, caso de uso general y su figura, decisiones (39), diagrama y tabla de componentes, las dos tablas de integración, las tres tablas de KPIs, el resumen de los 17 KPIs, la captura del dashboard y tres figuras de validación (detección por tipo y tramo, recall frente a falsas alarmas, E3). Ningún texto se ha recortado ni reescrito; la numeración de tablas y figuras sigue el orden del documento, así que las del anexo llevan números altos y las referencias del texto apuntan a ellas.
 
-Margen restante: ≈ 10 páginas de Google Docs. Si el índice o la paginación de Google Docs lo comen, lo siguiente que puede ir a anexo es la tabla de integración del segundo incremento (≈ 2 págs.; el texto de 6.5 la resume) y la figura de E3 (≈ 1 pág.).
+**Revisión del 8-dic (lo que pidió el tribunal).** Vuelven al cuerpo la tabla de estado de las funcionalidades (H4 51; JF valoró que se dijera lo que no está implementado), las dos secuencias (lazo de control y corte de Kafka, las "tripas del diseño" que cita 6.5) y las figuras de F4 y F12 (7.4 y 7.5 se apoyan en ellas). Coste: 4 páginas de LibreOffice (43 → 47), ≈ 44 en Google Docs, por debajo del tope de 46 que fijó la revisión, así que la tabla 51 se queda; sola ocupa ≈ 1 página (47 → 46 con ella en el anexo). Lista completa de lo que queda en el cuerpo, en números de H4/H5: tabla 1 (objetivos), 25, 26 y figura 1 (actores y caso de uso general), 39 (decisiones), figura 17 y tabla 41 (componentes), 51 (estado de las funcionalidades), 53 y tabla H5-1 (integración), figuras H5-1 y H5-2 (secuencias), 56, 57 y tabla H5-7 (KPIs), figuras H5-4 (resumen de KPIs), 22 (detección por tipo y tramo), 23 (recall frente a falsas alarmas), H5-5 (E3), H5-6 (F4), H5-7 (F12) y H5-3 (dashboard).
 
-**Material generado:** `docs/design/generated/` (communication, storage, deployment, `classes_<servicio>`, components_status, tests_summary, dos secuencias `.puml` + `.png`). Solo las dos secuencias entran en el documento (figuras 20 y 21 de H5).
+**Referencias a anexos.** El builder añade la letra del anexo a la primera referencia de cada párrafo del cuerpo a una tabla o figura que vive en un anexo: "Table 40 (Annex E)"; si la referencia ya está entre paréntesis, "(Table 37 in Annex E)" para no anidar paréntesis. Las referencias que ya nombran el anexo no se tocan. Resultado: 55 referencias anotadas en el cuerpo (la revisión contaba 46; la diferencia sale de contar cada primera referencia por párrafo, incluidas las de las tablas del cuerpo). Tests: `test_annex_notes_first_reference_only` y `test_h5_docx_body_refs_name_their_annex`.
+
+**Suelo del tiempo de recuperación (7.5), comprobado.** FogStore, línea 19, tramo 1, sentido 0: banda 08:45 `warning`, 09:00 `inside`, 09:15 `inside`; decisión a las 08:48, recuperación fechada 09:00 (`runs/demo-final/results.json`, 720 s). Los 720 s son la espera hasta el límite de banda. La recomendación de la demo da `recovery_time_mean_s` = 1650 s a las tres candidatas (dos holds y no acción).
+
+Margen restante: ≈ 6 páginas de Google Docs. Si el índice o la paginación de Google Docs lo comen, lo siguiente que puede ir a anexo es la tabla de integración del segundo incremento (≈ 2 págs.; el texto de 6.5 la resume) y la figura de E3 (≈ 1 pág.).
+
+**Material generado:** `docs/design/generated/` (communication, storage, deployment, `classes_<servicio>`, components_status, tests_summary, dos secuencias `.puml` + `.png`). Solo las dos secuencias entran en el documento (figuras 3 y 4 de H5, en 6.5).
 
 ## Filas añadidas a DEVIATIONS.md
 
@@ -130,8 +138,8 @@ Ninguna. No hay cambios de contrato.
 
 1. Subir `docs/design/EMTRA_H5.docx` a Google Docs. Regenerar el índice y las listas de tablas y figuras (las de la exportación son estáticas y siguen con números antiguos; los anexos D y E deben aparecer en el índice). Desde aquí, no relanzar el builder.
 2. Comprobar la paginación (tablas partidas, figuras huérfanas, cabeceras repetidas) y el recuento de páginas.
-3. Comprobar que el cuerpo (capítulos 1–8) queda en ≤ 50 páginas en Google Docs; la estimación es ≈ 40.
+3. Comprobar que el cuerpo (capítulos 1–8) queda en ≤ 50 páginas en Google Docs; la estimación es ≈ 44.
 4. Revisar el Anexo A y añadir las horas y porcentajes de H5.
 5. Insertar las capturas que falten (la del dashboard ya está; revisar que se lea a tamaño de página).
 6. Vídeo de H5: subtítulos en inglés; narrar qué panel mirar y qué hora simulada es (panel "Hora simulada", arriba a la izquierda); plano inicial de 20–30 s del dashboard vacío explicando cada panel; modo manual (`DEMO_MANUAL=1 make demo-final`) para que dé tiempo a leer el ranking; y los consejos de vídeo de `h4_sections.md`.
-7. Revisar las notas `>` de `h5_sections.md` que piden una decisión (K12 "un tercio de ±15 s", "per-segment baseline" en 8.3, la frase final de la entrada del suelo de recuperación).
+7. Las notas `>` que pedían decisión (K12, "per-segment baseline" en 8.3 y la frase final del suelo de recuperación) se resolvieron en la revisión del 8-dic.

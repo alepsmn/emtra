@@ -7,7 +7,7 @@ the same streams) and z_max are recomputed in memory; the same Monitor core is r
 over the cached E2 runs (it never re-simulates and never writes config/). Recall on the 40 runs of
 the K5 population and false alerts on the 20 clean E2 days, with their intervals.
 
-    uv run python -m experiments.recall_tradeoff        # ~10-20 min, writes
+    uv run python -m experiments.recall_tradeoff        # ~2 min, writes
     experiments/reports/recall_tradeoff.{csv,md}
 """
 

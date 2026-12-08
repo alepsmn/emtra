@@ -8,7 +8,9 @@ New elements reuse the paragraph, heading, caption, table and figure formats of 
 and nothing Google Docs cannot import (no fields, text boxes or SmartArt) is created.
 
 After the directives, tables and figures are renumbered in document order (H4 numbers and the
-provisional `Table H5-n` / `Figure H5-n`) and every reference in the text is updated. A directive
+provisional `Table H5-n` / `Figure H5-n`) and every reference in the text is updated. In the
+body, the first reference of a paragraph to a table or figure that lives in an annex gets the
+annex letter: "Table 40 (Annex E)". A directive
 that cannot be applied without interpreting it, or a reference to a table or figure that no longer
 exists, is listed and the script exits with code 1 without writing anything.
 
@@ -653,14 +655,64 @@ class Builder:
                 return label
             return str(mapping[(kind, label)])
 
+        annex_of = self.annex_of(caps)
         for p in self.paragraphs(cells=True):
             text = ptext(p)
-            for m in reversed(list(ref.finditer(text))):
+            matches = list(ref.finditer(text))
+            notes = (annex_notes([(m[1], re.findall(LABEL, m[3]),
+                                   text[m.end():].startswith((" (Annex", " in Annex")),
+                                   text.count("(", 0, m.start()) > text.count(")", 0, m.start()))
+                                  for m in matches], annex_of)
+                     if self.annex_at(p) is None else [""] * len(matches))
+            for m, note in zip(reversed(matches), reversed(notes), strict=True):
                 labels = re.sub(LABEL, lambda x, k=m[1]: renum(k, x[0]), m[3])
-                new = f"{m[1]}{m[2]} {labels}"
+                new = f"{m[1]}{m[2]} {labels}{note}"
                 if new != m[0]:
                     replace_span(p, m.start(), m.end(), new)
         return problems
+
+    def annex_at(self, p) -> str | None:  # noqa: ANN001
+        """Letter of the annex an element is in (None: before the first annex)."""
+        top = p
+        while top.getparent() is not self.body:
+            top = top.getparent()
+        el = top
+        while el is not None:
+            if el.tag == qn("w:p") and self.level(el) == 1:
+                m = re.match(r"Annex ([A-Z])\. ", ptext(el))
+                return m[1] if m else None
+            el = el.getprevious()
+        return None
+
+    def annex_of(self, caps: list) -> dict[tuple[str, str], str]:
+        """(kind, label) -> letter of the annex its caption is in, for annexed items only."""
+        out = {}
+        for c in caps:
+            m = re.match(rf"(Table|Figure) ({LABEL})\. ", ptext(c))
+            if m and (letter := self.annex_at(c)):
+                out[(m[1], m[2])] = letter
+        return out
+
+
+def annex_notes(refs: list[tuple[str, list[str], bool, bool]],
+                annex_of: dict[tuple[str, str], str]) -> list[str]:
+    """Note to append to each reference of one body paragraph, in order: the first reference
+    in the paragraph to a table or figure that lives in an annex gets " (Annex X)", or " in Annex X"
+    when the reference is already inside parentheses. Each ref is (kind, labels in the group,
+    whether the text already names an annex right after it, whether it is inside parentheses)."""
+    seen: set[tuple[str, str]] = set()
+    notes = []
+    for kind, labels, named, nested in refs:
+        new = [(kind, lb) for lb in labels if (kind, lb) in annex_of and (kind, lb) not in seen]
+        seen.update((kind, lb) for lb in labels)
+        letters = sorted({annex_of[k] for k in new})
+        if named or not letters:
+            notes.append("")
+        else:
+            where = (f"Annex {letters[0]}" if len(letters) == 1
+                     else f"Annexes {', '.join(letters[:-1])} and {letters[-1]}")
+            notes.append(f" in {where}" if nested else f" ({where})")
+    return notes
 
 
 def main() -> None:

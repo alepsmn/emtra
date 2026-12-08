@@ -141,3 +141,53 @@ def test_dashboard_sim_time_panel():
     others = [q for q in d["panels"] if q is not p]
     assert all(q["gridPos"]["y"] >= p["gridPos"]["h"] or q["gridPos"]["x"] >= p["gridPos"]["w"]
                for q in others), "the panel overlaps another one"
+
+
+def _builder_module():  # noqa: ANN202
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("build_h5_docx",
+                                                  ROOT / "scripts/build_h5_docx.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_annex_notes_first_reference_only():
+    """Review of WP13: the first reference of a body paragraph to an annexed item names the
+    annex; later ones, body items and references that already name it do not."""
+    notes = _builder_module().annex_notes
+    annex_of = {("Table", "40"): "E", ("Table", "23"): "D", ("Figure", "35"): "E"}
+    refs = [("Table", ["40"], False, False), ("Table", ["40"], False, False),
+            ("Figure", ["7"], False, False), ("Table", ["23", "40"], False, False),
+            ("Figure", ["35"], False, True), ("Table", ["23"], True, False)]
+    assert notes(refs, annex_of) == [" (Annex E)", "", "", " (Annex D)", " in Annex E", ""]
+    assert notes([("Table", ["23", "40"], False, False)], annex_of) == \
+        [" (Annexes D and E)"]
+
+
+def test_h5_docx_body_refs_name_their_annex(tmp_path):
+    """In the built document, every body paragraph that refers to an annexed table or figure
+    names that annex; annex paragraphs are left as they are."""
+    from docx import Document
+    r, out = _build(tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
+    doc = Document(str(out))
+    annex_of, annex, body = {}, None, []
+    for p in doc.paragraphs:
+        if p.style.name == "Heading 1":
+            m = re.match(r"Annex ([A-Z])\. ", p.text)
+            annex = m[1] if m else None
+        if (m := re.match(r"(Table|Figure) (\d+)\. ", p.text)) and annex:
+            annex_of[(m[1], m[2])] = annex
+        elif annex is None:
+            body.append(p.text)
+    assert annex_of
+    missing = []
+    for t in body:
+        group = r"\b(Table|Figure)s? (\d+(?:(?:, | and | or | to |–)\d+)*)"
+        for kind, labels in re.findall(group, t):
+            for n in re.findall(r"\d+", labels):
+                letter = annex_of.get((kind, n))
+                if letter and f"Annex {letter}" not in t:
+                    missing.append(f"{kind} {n}: {t[:60]}")
+    assert not missing, missing

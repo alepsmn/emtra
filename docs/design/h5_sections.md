@@ -257,15 +257,13 @@ Table H5-6 adds, for the KPIs of the second increment, what a single observation
 | K9 | An E3 scenario: an action-required alert matched to a fault, with 30 paired replications of each candidate | 16 | Set before validation: D > 0 with its interval above zero in at least 70% of the scenarios |
 | K10 | The ranking time of one E3 request | 16 | The recommendation budget of the design, 120 s |
 | K11 | A decision whose 90-minute follow-up fits in the E5 run | 1 | Every decision must be verified (FR11): 100% |
-| K12 | A horizon band, comparing the MAE computed with detected arrivals and with true arrivals | 4 bands, 616,584 estimates | Set before validation: 5 s, a third of the ±15 s of a derived arrival |
+| K12 | A horizon band, comparing the MAE computed with detected arrivals and with true arrivals | 4 bands, 616,584 estimates | Set before validation: 5 s |
 | K13 | An evaluable prediction of E4, covered or not by its interval | 616,584 | The stated level of the interval, 90%, with a tolerance of 2 points |
 | K14 | An evaluable prediction of E4, with the width of its interval | 616,584 | The single interval for all cells: a per-cell interval is only worth its complexity if it is narrower |
 | K15 | One `GET /arrival` request of a fixed 50 requests/s schedule | 3,000 | Set before validation: 200 ms |
 | K16 | One message identifier published on MQTT during the E5 run | 6,597 | No message lost while the cloud is unreachable (D4) |
 
 *Table H5-6. Second-increment KPIs: unit of observation and origin of the target.*
-
-> K12: "un tercio de los ±15 s" es aritmética (5 = 15/3), no una justificación escrita en KPIS.md; si no os convence, quitad esa parte de la celda.
 
 ### C.2 — 7.3: cómo leer las tablas, resumen gráfico, K9–K16 y poblaciones
 
@@ -390,9 +388,9 @@ The second increment adds eight KPIs (Table H5-7). They are measured on three mo
 
 **No message is lost because the bridge acknowledges after storing (K16).** The broker considers a message delivered only once it is in the outbox, so a Kafka outage only makes the outbox grow. The case it does not cover is a bridge that is itself down longer than the broker's queue for it (Section 6.5.1); E5 did not test it.
 
-**The recovery time has a floor.** Verification starts at the first full band beginning at or after the decision. Even when the line is already within range, the time from the decision to that boundary is part of `recovery_time_s`, and confirmation needs a second consecutive band inside. In the demonstration the decision came at 08:48 and the recovery was dated 09:00: 720 s, of which all but the wait for the band boundary is the rule itself.
+**The recovery time has a floor.** Verification starts at the first full band beginning at or after the decision. Even when the line is already within range, the time from the decision to that boundary is part of `recovery_time_s`, and confirmation needs a second consecutive band inside. In the demonstration the decision came at 08:48 and the recovery was dated 09:00: 720 s, exactly the time from the decision to the next band boundary: the first band after the decision was already inside the range, so the measured recovery time is the floor itself. The same floor is why the operator page and the dashboard show the same simulated recovery time for every candidate: the evaluator's recovery can only fall on band boundaries, and in this state the three candidates have the same mean, 1,650 s.
 
-> Comprobad la última frase de K16 contra la 6.5.1. En "720 s" la frase final es una lectura del mecanismo, no una medida separada: si preferís, dejad solo "720 s".
+> Suelo comprobado (revisión WP13, 8-dic): banda de la línea 19, tramo 1, sentido 0 en FogStore: 08:45 warning, 09:00 inside, 09:15 inside; `recovery_time_mean_s` de la recomendación de la demo: 1650 s en las tres candidatas.
 
 ---
 
@@ -408,15 +406,13 @@ The second increment adds eight KPIs (Table H5-7). They are measured on three mo
 
 :: insert-after "Detection recall and delay:"
 
-- **Recall without paying in false alerts:** the analysis of Table H5-9 shows that a lower threshold only buys recall in segment 2, at up to four times the false-alert target. What is missing is a better signal there, not a lower threshold: the headway-gap rule above, judged on recall and false alerts together, and a per-segment baseline that accounts for the higher spread at the end of the corridor.
-
-> "Per-segment baseline": el baseline actual ya es por línea, tramo y grupo de banda (σ₀ por celda). Si eso ya cubre lo que se dice, quitad esa parte; no está medido que otro baseline ayude.
+- **Recall without paying in false alerts:** the analysis of Table H5-9 shows that a lower threshold only buys recall in segment 2, at up to four times the false-alert target. What is missing is a better signal there, not a lower threshold: the headway-gap rule above, judged on recall and false alerts together.
 
 ---
 
 ## E. Límite de 50 páginas: material de referencia a anexos
 
-> Decisión de Milton (6-dic): el cuerpo (capítulos 1–8, sin portada ni índices) cabe en 50 páginas; el texto se queda y el material de referencia pasa a dos anexos nuevos, con su número de tabla o figura (el builder renumera en orden de documento, así que las referencias del texto siguen valiendo). Se quedan en el cuerpo: tabla 1 (objetivos), 25 y 26 y figura 1 (actores y caso de uso general), 39 (decisiones), figura 17 y tabla 41 (componentes), 53 y H5-1 (integración), 56, 57 y H5-7 (KPIs), figuras H5-4 (resumen de KPIs), 22 (detección por tipo y tramo), 23 (recall frente a falsas alarmas) y H5-5 (E3), y figura H5-3 (dashboard). Con eso el cuerpo queda en ~44 páginas de LibreOffice (≈41 en Google Docs). Estas directivas van al final porque mueven también tablas y figuras que crean los bloques B y C.
+> Decisión de Milton (6-dic): el cuerpo (capítulos 1–8, sin portada ni índices) cabe en 50 páginas; el texto se queda y el material de referencia pasa a dos anexos nuevos, con su número de tabla o figura (el builder renumera en orden de documento, así que las referencias del texto siguen valiendo). Se quedan en el cuerpo: tabla 1 (objetivos), 25 y 26 y figura 1 (actores y caso de uso general), 39 (decisiones), figura 17 y tabla 41 (componentes), 51 (estado de las funcionalidades), 53 y H5-1 (integración), figuras H5-1 y H5-2 (secuencias del lazo y del corte de Kafka), 56, 57 y H5-7 (KPIs), figuras H5-4 (resumen de KPIs), 22 (detección por tipo y tramo), 23 (recall frente a falsas alarmas), H5-5 (E3), H5-6 (F4) y H5-7 (F12), y figura H5-3 (dashboard). Revisión del 8-dic: la tabla 51 y las figuras H5-1, H5-2, H5-6 y H5-7 vuelven al cuerpo a petición del tribunal; las páginas medidas están en el REPORT de WP13. Estas directivas van al final porque mueven también tablas y figuras que crean los bloques B y C.
 
 :: new-annex "Annex D. Use cases, sequence diagrams and requirements"
 
@@ -501,12 +497,9 @@ This annex holds the tables and figures that the chapters cite but do not need i
 
 ### E.4. Prototype implementation (Chapter 6)
 
-:: move "Table 51" => "Annex E"
 :: move "Table 52" => "Annex E"
 :: move "Table 54" => "Annex E"
 :: move "Figure 19" => "Annex E"
-:: move "Figure H5-1" => "Annex E"
-:: move "Figure H5-2" => "Annex E"
 :: move "Table H5-2" => "Annex E"
 :: move "Table H5-3" => "Annex E"
 :: move "Table H5-4" => "Annex E"
@@ -522,8 +515,6 @@ This annex holds the tables and figures that the chapters cite but do not need i
 :: move "Table H5-8" => "Annex E"
 :: move "Table 59" => "Annex E"
 :: move "Table H5-9" => "Annex E"
-:: move "Figure H5-6" => "Annex E"
 :: move "Figure 24" => "Annex E"
-:: move "Figure H5-7" => "Annex E"
 
 :: drop-page-breaks "Introduction and executive summary" => "Annex A. Work Organization Chart"
