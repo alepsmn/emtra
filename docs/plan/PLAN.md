@@ -30,7 +30,7 @@ Un agente, un WP por sesión, en este orden. Cada WP termina con algo ejecutable
 | WP10 | [WP-10-f4-accuracy.md](WP-10-f4-accuracy.md) | H5 | F4: precisión de las estimaciones | [x] |
 | WP11 | [WP-11-f12-interval.md](WP-11-f12-interval.md) | H5 | F12: intervalo calibrado y API de pasajero | [x] |
 | WP12 | [WP-12-validation-final.md](WP-12-validation-final.md) | H5 | E3–E5, `make experiments`, `make demo-final` | [x] |
-| WP13 | [WP-13-docs.md](WP-13-docs.md) | H4 y H5 | tablas y diagramas generados para el documento | [ ] |
+| WP13 | [WP-13-docs.md](WP-13-docs.md) | H4 y H5 | tablas y diagramas generados para el documento | [x] |
 
 WP6 puede hacerse después del 20-nov: no bloquea la demo, pero sus tablas van en el documento del 30-nov. WP13 se ejecuta dos veces (tras WP6 y tras WP12).
 

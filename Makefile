@@ -62,5 +62,6 @@ calibrate:
 it-resilience: check-live-processes
 	uv run python -m experiments.e5
 
+# generated material for the document (WP13); PlantUML runs in a pinned container
 docs:
-	@echo "TODO WP13"
+	uv run python scripts/make_docs.py
