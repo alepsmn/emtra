@@ -113,7 +113,7 @@ Documento de trabajo del segundo incremento. El documento H5 = H4 entregado (`EM
 > (4) Etiqueta del operador entera en negrita ("Passenger:" ya lo está). (16) Por qué la ocupación no lleva intervalo, comprobado contra F12 (tabla 6: "load from F2"), UC02 (la carga se convierte en nivel de ocupación) y la fila de la tabla 52 (sin ocupación en el prototipo porque F2 es solo diseño).
 
 :: replace-paragraph-start "Operator (EMT control centre and staff):" => "**Operator (EMT control centre and staff):** acts on a whole line. Receives indicators, plans, alerts and ranked actions. The operator decides; the system never acts on the vehicles."
-:: replace "Receives an interval, an occupancy level and alternatives." => "Receives an interval, an occupancy level and alternatives. The occupancy is given as a level, without an interval: an interval is calibrated on the history of what was announced and what happened, as the arrival interval is on estimates and arrivals, and the loads would come from passenger counting (F2), which is designed but not implemented, so the prototype has no real counts to calibrate it with."
+:: replace "Receives an interval, an occupancy level and alternatives." => "Receives an interval, an occupancy level and alternatives. The occupancy is given as a level, without a confidence: the loads would come from passenger counting (F2), which is designed but not implemented, so the prototype has no counts to calibrate a confidence with (Section 8.3)."
 
 > (5) Frase de entrada fundida con la referencia. Señaladas por el profesor: ODS (2.3), indicadores (3.3) y métodos de detección (3.6). Revisión del resto del cuerpo: 3.2, 3.5, 3.7, 3.8, 3.9 (arriba, con la 1), 5.6 y 5.8. Lista completa en el REPORT de WP13b.
 
@@ -123,7 +123,7 @@ Documento de trabajo del segundo incremento. El documento H5 = H4 entregado (`EM
 :: remove-paragraph "Table 11 compares the main indicators."
 :: replace "so a fixed threshold on raw values produces false alerts." => "so a fixed threshold on raw values produces false alerts; Table 17 compares the detection methods."
 :: remove-paragraph "Table 17 compares the detection methods."
-:: replace "able to anticipate planned changes and mitigate failures." => "able to anticipate planned changes and mitigate failures; Table 10 summarises what each line of work provides and what it lacks."
+:: replace "able to anticipate planned changes and mitigate failures." => "able to anticipate planned changes and mitigate failures; Table 10 summarises what each line of work provides, what it lacks and how much of the gap EMTRA covers. What EMTRA does not cover is future work (Section 8.3)."
 :: remove-paragraph "Table 10 summarises what each line of work provides and what it lacks."
 :: replace "stops for longer and ends up bunching with the bus behind it." => "stops for longer and ends up bunching with the bus behind it; Table 15 compares the ways of counting passengers."
 :: remove-paragraph "Table 15 compares the ways of counting passengers."
@@ -137,9 +137,17 @@ Documento de trabajo del segundo incremento. El documento H5 = H4 entregado (`EM
 :: replace "and must return the ranked list within its time budget." => "and must return the ranked list within its time budget; Table 48 defines the simulation process."
 :: remove-paragraph "Table 48 defines the simulation process."
 
-> (7) Pie de la tabla 10 (tabla 33 de H5). La pregunta "what EMTRA adds?" del profesor junto a esa tabla queda abierta (REPORT de WP13b): no se cambia el título de 3.2 ni la tabla.
+> (7) Pie de la tabla 10 (tabla 33 de H5). WP13c §0 (Luengo): la tabla se queda en el cuerpo con una columna "In EMTRA" que dice qué parte de lo que falta cubre EMTRA y dónde; lo que no cubre es trabajo futuro (8.3). Sustituye a la pregunta abierta de WP13b.
 
 :: replace "Comparison of existing public transport practices and the additional value provided by EMTRA." => "Comparison of existing public transport practices and what is missing."
+:: replace-table "Table 10"
+
+| Existing practice | What it provides | What is missing | In EMTRA |
+|---|---|---|---|
+| Arrival prediction research [34], [35] | New predictors, from historical averages and Kalman filters to tree ensembles and neural networks. | Studies use different accuracy measures and often omit a benchmark, so results cannot be compared [34]. Deployed predictors are rarely evaluated. | Covered (Section 6.5.4): the published estimates are evaluated with fixed measures per horizon (F4); EMTRA builds no new predictor. |
+| Published prediction accuracy (MBTA, Boston) [6] | The share of accurate predictions, with a tolerance that widens with the prediction horizon. | Measurement only: no link to an action and no interval for the passenger. | Partly (Section 6.5.4): the passenger gets an interval with a stated confidence (F12); accuracy does not trigger an action. |
+| Regularity indicators for operators [4], [36] | Standard measures: headway regularity, on-time performance and excess wait time. | Reported after the fact, per period; not used to trigger an action in real time. | Covered (Section 6.4): the indicator of each 15-minute band feeds detectors that raise alerts in real time (F3, F9). |
+| Real-time control research [8], [37] | Holding, boarding limits and rescheduling strategies. | Evaluated on analytical models or isolated lines; not connected to event forecasts or to passenger information. | Partly (Section 6.5): the hold is evaluated by paired simulation on three lines that share stops, and the passenger query flags a segment out of range; the link to event forecasts (F7) is future work (Section 8.3). |
 
 > (8) Barra de media (‾, que Google Docs pinta como un menos volado) fuera de las fórmulas de 3.3: H^sch es el intervalo programado medio, μ_d la media de las diferencias y W ya es una media. (9) N → n en el texto y en la OTP. (10) W_obs y W_sch definidas donde aparecen.
 
@@ -152,9 +160,23 @@ Documento de trabajo del segundo incremento. El documento H5 = H4 entregado (`EM
 
 Here H^{sch} is the mean scheduled headway of the band and μ_{d} the mean of the differences d_{i}.
 
+:: insert-before "Early departures ("
+
+Here t_{j}^{obs} and t_{j}^{sch} are the observed and scheduled times of departure j, and 1[·] is 1 when the condition in brackets holds and 0 otherwise.
+
+:: replace-paragraph "A positive error means the bus arrived later than announced; a negative one, earlier." => "Here t_{k}^{arr} is the time at which the bus actually arrived. A positive error means the bus arrived later than announced; a negative one, earlier. The measures compared below are taken over the n estimates of each group."
+:: replace " is the system count and " => " is the system count, n the number of observations and "
+:: replace "Accumulates deviations " => "Accumulates deviations (allowance k, decision limit h) "
+
 :: insert-before "Table 12 shows the TCQSM levels of service"
 
 W^{obs} is that mean wait computed with the observed headways, and W^{sch} computed with the scheduled ones, both at the same stop and in the same time band. Their difference, EWT, is the time that irregularity adds to the average wait of a passenger who arrives at random.
+
+> WP13c §2.2: ninguna frase afirma que el hold ahorra tiempo de pasajero sin la salvedad del retraso a bordo. A solo cuenta la espera en parada (`sim/engine.py`, `excess_wait_pax_min`); el retraso a bordo (`onboard_delay_pax_min`) se muestra como contra y no entra en el orden (`sim/evaluator.py`, `_rank`).
+
+:: replace "It ranks the possible corrective actions by the passenger time each one would save, evaluated in simulation against doing nothing;" => "It ranks the possible corrective actions by the waiting time at stops each one would save, evaluated in simulation against doing nothing, and shows the delay each one adds on board;"
+:: replace "ranks the possible actions by the passenger time each one saves." => "ranks the possible actions by the waiting time at stops each one saves, with the delay it adds on board as a con."
+:: replace "summed over all affected passengers until recovery)." => "summed over all affected passengers until recovery). The prototype counts the wait at stops only; the delay that an action adds to the passengers on board is reported beside it (Section 7.5)."
 
 > (11) Actor "Time" → "Timer".
 
@@ -200,18 +222,18 @@ UC01 builds the record on which every other use case works: what was planned, wh
 
 ### 3.12. State of the art and EMTRA's choices
 
-For each remaining function, Table H5-11 gives what was compared, what EMTRA chose and why, the baseline it is compared with and the metric that evaluates it. Annex F gives each review in full, with its comparison tables (Sections 3.4 to 3.11).
+For each remaining function, Table H5-11 gives what was compared, what EMTRA chose and why, the baseline it is compared with, the metric that evaluates it and the technology that implements it (Section 5.4). Annex F gives each review in full, with its comparison tables (Sections 3.4 to 3.11).
 
-| Function | Compared | EMTRA's choice and why | Baseline | Metric |
-|---|---|---|---|---|
-| Accuracy of the published estimates (F4, Section 3.4) | MAE, RMSE, MAPE, median signed error and share within tolerance | MAE, median signed error, share within the MBTA tolerances and share never fulfilled, per line, segment, band and horizon: the signed error exposes the bias that the MAE hides, and EMTRA measures the operator's estimate instead of building another | None: the published estimate is what is measured | The four measures, per horizon band |
-| Passenger counting (F2, Section 3.5) | Manual counts, door sensors, smartcard validations, Wi-Fi or Bluetooth probes and cameras | Cameras with a small YOLO detector and ByteTrack on the bus: the only option that gives boardings and alightings per door with existing hardware | Manual counts | Counting accuracy per door |
-| Detection of a line out of range (F9, Section 3.6) | Fixed threshold, EWMA, CUSUM, Bayesian change-point detection and machine-learning anomaly detection | EWMA and CUSUM in parallel: cheap enough for the fog, set from a target time between false alerts, and an operator can see why they fired | Fixed threshold on the raw indicator | Detection delay and false alerts per line and week |
-| Impact of planned changes (F7, F5, Section 3.7) | Historical median, linear regression, gradient-boosted trees and neural networks; permutation importance, LIME and SHAP | Gradient-boosted models for segment running time and boardings, explained with SHAP: its shares are exact for trees and add up to the forecast deviation | Historical median | MAE on event days |
-| Corrective actions (F10, Section 3.8) | Analytical bunching models, corridor simulation, network traffic simulation and a surrogate model | A corridor discrete-event simulator in SimPy, run on demand from the current state: the smallest model that shows bunching on shared stops and allows paired replications | No action, on the same random numbers | Accumulated excess wait, recovery time and peak deviation |
-| Uncertainty for the passenger (F12, Section 3.9) | GTFS Realtime uncertainty field, probabilistic travel-time models, split conformal and adaptive conformal prediction | Split conformal prediction on the operator's own estimate: it needs no new predictor, only the pairs that F1 already records | A single interval for the whole network | Coverage and median width |
-| Alternatives for the passenger (F13, Section 3.10) | External journey planners, time-dependent Dijkstra and RAPTOR | RAPTOR on the GTFS feed with the forecast travel times: fast enough for interactive queries and fed with EMTRA's own forecasts | Waiting for the original line | Share of cases in which the alternative arrives earlier |
-| Architecture (Section 3.11) | Cloud only, edge and cloud, edge–fog–cloud; HTTP polling, CoAP, MQTT, AMQP and Kafka | Edge–fog–cloud, with MQTT from the buses and Kafka to the cloud: video stays on the bus and the real-time path works without the cloud | None: an architectural decision | None |
+| Function | Compared | EMTRA's choice and why | Baseline | Metric | Technology |
+|---|---|---|---|---|---|
+| Accuracy of the published estimates (F4, Section 3.4) | MAE, RMSE, MAPE, median signed error and share within tolerance | MAE, median signed error, share within the MBTA tolerances and share never fulfilled, per line, segment, band and horizon: the signed error exposes the bias that the MAE hides, and EMTRA measures the operator's estimate instead of building another | None: the published estimate is what is measured | The four measures, per horizon band | dbt [25] models on BigQuery; DuckDB in the prototype |
+| Passenger counting (F2, Section 3.5) | Manual counts, door sensors, smartcard validations, Wi-Fi or Bluetooth probes and cameras | Cameras with a small YOLO detector and ByteTrack on the bus: the only option that gives boardings and alightings per door with existing hardware | Manual counts | Counting accuracy per door | YOLOv8n [21] compiled with TensorRT, ByteTrack [22], Jetson Orin Nano Super [19] |
+| Detection of a line out of range (F9, Section 3.6) | Fixed threshold, EWMA, CUSUM, Bayesian change-point detection and machine-learning anomaly detection | EWMA and CUSUM in parallel: cheap enough for the fog, set from a target time between false alerts, and an operator can see why they fired | Fixed threshold on the raw indicator | Detection delay and false alerts per line and week | Python with NumPy and pandas, in the ReliabilityMonitor |
+| Impact of planned changes (F7, F5, Section 3.7) | Historical median, linear regression, gradient-boosted trees and neural networks; permutation importance, LIME and SHAP | Gradient-boosted models for segment running time and boardings, explained with SHAP: its shares are exact for trees and add up to the forecast deviation | Historical median | MAE on event days | XGBoost [27], SHAP [28], MLflow [29] |
+| Corrective actions (F10, Section 3.8) | Analytical bunching models, corridor simulation, network traffic simulation and a surrogate model | A corridor discrete-event simulator in SimPy, run on demand from the current state: the smallest model that shows bunching on shared stops and allows paired replications | No action, on the same random numbers | Accumulated excess wait, recovery time and peak deviation | SimPy [30] with Python multiprocessing |
+| Uncertainty for the passenger (F12, Section 3.9) | GTFS Realtime uncertainty field, probabilistic travel-time models, split conformal and adaptive conformal prediction | Split conformal prediction on the operator's own estimate: it needs no new predictor, only the pairs that F1 already records | A single interval for the whole network | Coverage and median width | NumPy for split conformal; FastAPI for the passenger query |
+| Alternatives for the passenger (F13, Section 3.10) | External journey planners, time-dependent Dijkstra and RAPTOR | RAPTOR on the GTFS feed with the forecast travel times: fast enough for interactive queries and fed with EMTRA's own forecasts | Waiting for the original line | Share of cases in which the alternative arrives earlier | None fixed in the technology stack: F13 is designed only |
+| Architecture (Section 3.11) | Cloud only, edge and cloud, edge–fog–cloud; HTTP polling, CoAP, MQTT, AMQP and Kafka | Edge–fog–cloud, with MQTT from the buses and Kafka to the cloud: video stays on the bus and the real-time path works without the cloud | None: an architectural decision | None | Mosquitto [17], Apache Kafka in KRaft mode [18], TimescaleDB [24], Grafana [33], Docker Compose [32] |
 
 *Table H5-11. State of the art and EMTRA's choices.*
 
@@ -464,7 +486,7 @@ The second increment adds eight KPIs (Table H5-7). They are measured on three mo
 
 :: append-to "7.4. Comparison with other approaches"
 
-**Ranked action against the fallback rule and against no action (K9).** All three are simulated from the same 16 states with the same replications (Figure H5-5). The rank-one hold reduced the mean excess wait by 6.6% to 25.8% against no action, with a paired interval above zero in every scenario. The fallback rule chose the same control point in 11 of 16 scenarios; where it differed, it chose S04 and the ranking S08. Its mean D was 11.9% against 14.3% for rank one, and in one scenario (dispatch delay, high, seed 3208) its interval reached below zero.
+**Ranked action against the fallback rule and against no action (K9).** All three are simulated from the same 16 states with the same replications (Figure H5-5). The rank-one hold reduced the mean excess wait at stops by 6.6% to 25.8% against no action, with a paired interval above zero in every scenario; it adds more delay on board than it saves at stops (Section 7.5). The fallback rule chose the same control point in 11 of 16 scenarios; where it differed, it chose S04 and the ranking S08. Its mean D was 11.9% against 14.3% for rank one, and in one scenario (dispatch delay, high, seed 3208) its interval reached below zero.
 
 ![Figure H5-5. Damping of the rank-one action and of the fallback rule in the 14 distinct E3 states. Look at the gap between the blue and orange marks: where the rule chose the same control point, they coincide.](figures/h5_e3.png)
 
@@ -498,6 +520,8 @@ The second increment adds eight KPIs (Table H5-7). They are measured on three mo
 
 **The ranked hold always helps in E3, partly for a generic reason (K9).** K9 is 16 of 16. Three causes are measured. First, a hold also regularises an undisturbed corridor: on the ten scenarios of the ActionPlanner's acceptance test, the same hold gave D = 0.17 to 0.26 with the fault and 0.19 to 0.25 on the same seeds without it, with almost the same reduction of A. Part of K9 is generic headway regularisation, not damping of the fault. Second, the evaluator uses the same model that generates the world, so the measured damping is optimistic; how much is not measured. Third, the breakdown population is small: only three breakdowns per severity opened an alert before the seed cap, and for seeds 3210 and 3212 the alert opens while the 1,800 s medium breakdown is still active, so medium and high give the same bus positions and the same A, D and interval (red rows in Figure H5-5). The evaluator sees the fault only through those positions. K9 counts 16 scenarios with two states twice; on the 14 distinct states it is 14 of 14 (95% Wilson interval 0.785–1.000). E2 measures a different population; there, recall was 65% and the median delay 45 min.
 
+**The hold saves waiting at stops, but adds more delay on board (K9).** A counts the wait at stops of the passengers of all lines who arrive in the hour after the state. The on-board delay adds, for every bus of the held line that passes the control point during the 90 simulated minutes, the hold multiplied by the passengers on board. The two cover different passengers and windows, so they cannot be added exactly; but the gap is large. In all 16 E3 scenarios the rank-one hold reduced A by 10 to 39 passenger-minutes against no action and added 82 to 251 passenger-minutes on board: 2.5 to 17 times as much. The ranking orders the candidates by A only; the on-board delay is shown as a con and does not enter the order. A hold would pay off only if a minute of waiting at a stop weighed more than 2.5 to 17 minutes on board. None of the works cited here gives that weight, so none is applied. Ranking by the total time of the passengers is future work (Section 8.3).
+
 **The ranking is fast because the problem is small (K10).** At most three candidates (two control points and no action), 30 replications each, in four warm processes, from a state of one corridor: the 95th percentile is 0.48 s against a budget of 120 s. How the time grows with more control points, lines or actions is not measured. The value describes this host.
 
 **One decision, one verification (K11).** K11 is 1 of 1 with a 95% interval of 0.21 to 1. The E5 run holds one outage and one eligible decision, so the interval is wide by construction: the rate of verification across outages is not established.
@@ -524,11 +548,29 @@ The second increment adds eight KPIs (Table H5-7). They are measured on three mo
 
 > Destino (13.1.2): 8.2 y 8.3, añadido a lo de H4. El párrafo de conclusiones entra como viñeta con el formato de 8.2 (frase inicial en negrita); el de trabajo futuro sustituye la viñeta "Second increment (H5)" del H4, que ya no es trabajo futuro. Lo de recall (13.1.3.5) se añade a la viñeta de "Detection recall and delay".
 
-:: insert-after "The first increment confirms the measuring half of the loop."
+> WP13c §2.5: las conclusiones recorren O1–O5 con las mismas cifras y el mismo orden que el resumen de resultados de la introducción (bloque H), para leerse uno contra otro. Sustituyen a las viñetas de cada incremento. Cifras: `experiments/reports/h4.md`, `h5.md`, `runs/e3/results.json`.
 
-- **The second increment closes the loop.** The prototype closes the control loop in the synthetic corridor. Conditional on an alert opening, paired simulations favour a hold in all 16 measured scenarios. E5 retained all 6,597 observed upstream IDs through one Kafka outage and continued to serve the fog. E4 met the marginal coverage target with narrower median passenger intervals. Missed and late alerts limit the cases in which an action can help. The rate of false never-fulfilled events remains above target.
+:: replace-paragraph-start "The first increment confirms the measuring half of the loop." => "**Results against the objectives.** The prototype implements the record, the indicator, detection, the ranking of a hold, the decision and its verification, and the passenger interval. Of the 17 KPIs, 14 meet the target fixed before measuring; K3, K5 and K6 do not. By objective, with the same figures as the introduction:"
+:: insert-after "Results against the objectives."
 
-:: replace-paragraph-start "Second increment (H5):" => "**After the second increment:** distinguish vehicle-specific faults from generic irregularity, validate the simulator against observed operations, and evaluate the actions with a model fitted independently of the world. Additional actions such as short turns and reinforcement require separate models and validation."
+- **O1 Record: met, except the never-fulfilled events.** All published estimates reach the record (K1, 100%) and a derived arrival is within 14.5 s of the real one in 95% of the cases (K2), the limit of polling every 30 s. Of the estimates declared never fulfilled, 73% did arrive, against a target of 1% (K3, not met): the source lists two buses per line, so buses queued behind a blocked segment look missing.
+- **O2 Measure: met.** The computed c_vh is within 0.009 of the true one (K4), less than a tenth of a level-of-service class, and the accuracy of the published estimates is measured within 1.6 s of its true value (K12).
+- **O3 Explain and anticipate: not implemented.** Cause attribution (F5) and planned events (F7) remain designed (Section 8.3).
+- **O4 Propose: detection misses two targets, and the hold costs more than it saves.** 65% of the target faults raise an alert (K5, target 80%), after a median of 45 min (K6, target 30): both not met, because an indicator per band and segment dilutes small, short disturbances. False alerts stay at 0.17 per line and week (K7). The ranking arrives in 0.48 s (K10) and every decision is verified (K11). The ranked hold reduces the wait at stops in all 16 scenarios, by 6.6% to 25.8% (K9), but adds 2.5 to 17 times as much delay on board: ranked as it is, it does not save passenger time.
+- **O5 Inform: met for the arrival interval.** The 90% interval covers 89.9% of the arrivals (K13), is 15 s narrower than a single interval (K14) and answers in 15 ms (K15). Occupancy and alternatives are not implemented.
+
+:: replace-paragraph-start "Second increment (H5):" => "**Rank by the total time of the passengers:** order the candidates by the wait at stops plus the delay on board (Section 7.5); in E3 the rank-one hold would then fall below no action in all 16 scenarios. Also separate vehicle faults from generic irregularity, validate the simulator against real operation, and evaluate actions with a model fitted apart from the world."
+:: insert-after "Rank by the total time of the passengers:"
+
+- **Towards automatic control:** first recommend, with the operator deciding every alert, as in the prototype; then apply low-risk actions, such as a hold within its maximum, with an operator veto; then act autonomously within limits set by the operator. Each step needs the simulator validated against real operation, the ranking by total passenger time, and a record that the operator would have accepted the automatic choices.
+- **Confidence for the occupancy:** the split conformal method of F12 applied to the load, calibrated on the manual counts of F2.
+
+:: replace-paragraph-start "Extensions, if time allows:" => "**Designed but not built, and why:** short-turn and reinforcement need reserve buses and passengers who alight to wait, which the simulator does not model; counting (F2) needs cameras on real buses; causes (F5) and planned events (F7) need a history of real incidents and events; alternatives (F13) need a network, not one corridor. The hold needs none of these, so it was built."
+:: insert-after "Designed but not built, and why:"
+
+- **Other uses of the same loop:** measuring, detecting, ranking by paired simulation and verifying do not depend on buses: the loop fits ambulance response times, tram and metro headways, school transport and delivery fleets.
+
+:: replace "short-turn and detour actions; " => ""
 
 :: insert-after "Detection recall and delay:"
 
@@ -585,7 +627,6 @@ This annex holds the tables and figures that the chapters cite but do not need i
 ### E.2. State of the art (Chapter 3)
 
 :: move "Table 9" => "Annex E"
-:: move "Table 10" => "Annex E"
 :: move "Table 11" => "Annex E"
 :: move "Table 12" => "Annex E"
 
@@ -593,7 +634,11 @@ This annex holds the tables and figures that the chapters cite but do not need i
 
 ### E.3. Design (Chapter 5)
 
+> WP13c, límite de 50 páginas: candidatos de la tabla de WP13b en su orden (KPIs 56, integración del primer incremento 53, decisiones 39, dashboard H5-3, estado 51, figura H5-4). La tabla 10 (prácticas) vuelve al cuerpo por §0.
+
+:: move "Table 39" => "Annex E"
 :: move "Figure 16" => "Annex E"
+:: move "Figure 17" => "Annex E"
 :: move "Table 40" => "Annex E"
 :: move "Table 41" => "Annex E"
 :: move "Table 42" => "Annex E"
@@ -611,6 +656,7 @@ This annex holds the tables and figures that the chapters cite but do not need i
 
 ### E.4. Prototype implementation (Chapter 6)
 
+:: move "Table 51" => "Annex E"
 :: move "Table 52" => "Annex E"
 :: append-to "Annex E. Supporting tables and figures"
 
@@ -626,6 +672,7 @@ This annex holds the tables and figures that the chapters cite but do not need i
 
 > WP13b, límite de 50 páginas: la tabla de componentes (41) y la de integración del segundo incremento (H5-1) pasan al anexo; en el cuerpo quedan el diagrama de componentes y el párrafo que resume la integración.
 
+:: move "Table 53" => "Annex E"
 :: move "Table H5-1" => "Annex E"
 
 :: move "Table 54" => "Annex E"
@@ -634,13 +681,16 @@ This annex holds the tables and figures that the chapters cite but do not need i
 :: move "Table H5-3" => "Annex E"
 :: move "Table H5-4" => "Annex E"
 :: move "Table H5-5" => "Annex E"
+:: move "Figure H5-3" => "Annex E"
 
 :: append-to "Annex E. Supporting tables and figures"
 
 ### E.5. Tests and validation (Chapter 7)
 
 :: move "Table 55" => "Annex E"
+:: move "Table 56" => "Annex E"
 :: move "Table H5-6" => "Annex E"
+:: move "Figure H5-4" => "Annex E"
 :: move "Table 58" => "Annex E"
 :: move "Table H5-8" => "Annex E"
 :: move "Table 59" => "Annex E"
@@ -679,21 +729,205 @@ This annex gives the full review of the state of the art for each function of th
 
 ---
 
+## H. WP13c: resultados, impacto, gestión del proyecto y figuras
+
+> WP13c (clase del 9-dic y comentarios de David Luengo). El contenido nuevo va casi entero a anexos; en el cuerpo, solo un resumen. Las tablas de esfuerzo y presupuesto salen de `docs/design/budget_inputs.yaml` y la del calendario de `docs/design/schedule.yaml` (líneas `{{data:...}}`, las calcula el builder); el Gantt lo dibuja `scripts/h5_figures.py gantt` desde los mismos ficheros.
+
+**H.1 — Introducción: resultados del H5, con las mismas cifras y el mismo orden que 8.2.**
+
+:: insert-after "Scope. The project delivers the design"
+
+**Results.** The prototype implements the record, the indicator, detection, the ranking of a hold, the decision and its verification, and the passenger interval; counting, causes, planned events and alternatives remain designed. Of the 17 KPIs, 14 meet the target fixed before measuring; K3, K5 and K6 do not. By objective:
+
+- **O1 Record:** 100% of the published estimates reach the record and derived arrivals are within 14.5 s of the real ones (95th percentile); 73% of the never-fulfilled events are false, against a target of 1% (not met).
+- **O2 Measure:** the computed c_vh is within 0.009 of the true value, and the accuracy of the estimates is measured within 1.6 s.
+- **O3 Explain and anticipate:** not implemented.
+- **O4 Propose:** 65% of the target faults raise an alert (target 80%) with a median delay of 45 min (target 30), both not met, at 0.17 false alerts per line and week; the ranking arrives in 0.48 s. The ranked hold reduces the wait at stops by 6.6% to 25.8% in all 16 scenarios, but adds 2.5 to 17 times as much delay on board.
+- **O5 Inform:** the 90% arrival interval covers 89.9% of the arrivals, is 15 s narrower than a single interval and answers in 15 ms.
+
+**H.2 — 7.6: impacto ligado a los objetivos (tarea de clase).** Medido: solo cifras de `experiments/reports/*.md` y `runs/`. Estimado: fórmulas; los parámetros externos sin fuente citada quedan como símbolo (lista en el REPORT de WP13b, sección WP13c). Desarrollo en el Anexo E.
+
+:: append-to "7.5. Why the results are what they are"
+
+### 7.13. Impact on the objectives
+
+Table H5-12 links each specific objective (Section 2.1) to what was measured on the synthetic corridor and, where it can be stated, to its effect for EMT. A measured value comes from the experiments of this chapter. An estimate is a formula: its external parameters stay as symbols unless a cited source gives them, and no value is assumed for them. Section E.6 develops each estimate.
+
+| Objective | Measured in the prototype | Effect for EMT | Kind |
+|---|---|---|---|
+| O1 Record | 100% of 632,216 estimates recorded (K1); arrivals within 14.5 s (K2); 73% of never-fulfilled events false (K3, not met) | One API account follows about 115 stops: ⌈S / 115⌉ accounts for S stops (Section 5.11) | Measured; formula |
+| O2 Measure | c_vh within 0.009 of the truth (K4); estimate accuracy within 1.6 s (K12) | Every line measured per segment and 15-minute band, where no indicator is published today | Measured |
+| O3 Explain and anticipate | Not implemented (F5, F7) | — | — |
+| O4 Propose | Recall 0.65 (K5) and delay 45 min (K6), not met; 0.17 false alerts per line and week (K7); 0.003 action-required alerts per service hour (K17); ranking in 0.48 s (K10); per held alert, −10 to −39 pax·min waiting at stops and +82 to +251 pax·min on board | Operator time on false alerts: T = 0.17 · L · t_d per week, cost T · c_op. Value of a hold: N_h · (w · ΔW − ΔB) · VoT, which is negative unless w > 2.5 to 17 | Measured; formula |
+| O5 Inform | 90% interval covers 89.9% of arrivals (K13), 15 s narrower than a single interval (K14), 15 ms per query (K15) | Not estimated: the effect of a stated confidence on how passengers wait was not measured | Measured |
+
+*Table H5-12. Impact on the objectives: what was measured and what it means for EMT.*
+
+:: append-to "Annex E. Supporting tables and figures"
+
+### E.6. Impact estimates
+
+Each estimate of Table H5-12 is written as a formula. A measured value comes from Chapter 7. An external parameter is used only if a cited source gives it; otherwise it stays as a symbol (Table H5-20).
+
+**Coverage of the network (O1).** The per-stop API allows 250,000 requests per day per account, and polling every 30 s from 06:00 to 24:00 costs 2,160 requests per stop and day, so one account follows about 115 stops (Section 5.11). A network of S stops needs ⌈S / 115⌉ accounts. Section 5.11 gives about 4,900 stops for the EMT network, which would need 43 accounts; that figure is stated in the document, not taken from a cited source.
+
+**Operator time spent on false alerts (O4).** With 0.17 false alerts per line and week (K7), a network of L lines produces 0.17 · L false alerts a week. If reviewing one takes t_d, the operator spends T = 0.17 · L · t_d per week on them, at a cost of T · c_op. Alerts that require action on fault-free days are 0.003 per service hour on the three-line corridor (K17).
+
+**Faults that reach the operator (O4).** Of N_F faults of the target population, 0.65 · N_F raise an alert (K5), a median of 45 minutes after they start (K6). Faults of a single vehicle are detected 5 times out of 24.
+
+**Passenger time of a hold (O4).** Per held alert, E3 measured a saving in waiting at stops of ΔW = 10 to 39 passenger-minutes and an added delay on board of ΔB = 82 to 251 passenger-minutes (Section 7.5). With N_h holds a year, a value of time VoT and a weight w of a minute of waiting against a minute on board, the value of the holds is N_h · (w · ΔW − ΔB) · VoT. It is positive only if w is larger than ΔB / ΔW, between 2.5 and 17 in E3.
+
+**Passenger information (O5).** The interval covers 89.9% of the arrivals with a stated confidence of 90% (K13). Passengers who use real-time information wait about 2 minutes less [1], but EMT already publishes real-time estimates; what a stated confidence adds to that was not measured, so no saving is estimated.
+
+**Ranking time (O4).** The ranking arrives in 0.48 s (95th percentile, K10), inside the band in which the alert opens. No manual baseline was measured, so no saving of operator time is estimated.
+
+| Symbol | Meaning | Value | Source |
+|---|---|---|---|
+| S | Stops of the EMT network | about 4,900 | Section 5.11 (no cited source) |
+| L | Lines of the EMT network | — | To be given |
+| t_d | Operator time to review one alert | — | To be given |
+| c_op | Hourly cost of an operator | — | To be given |
+| N_F | Faults per year of the target population | — | To be given |
+| N_h | Holds applied per year | — | To be given |
+| VoT | Value of one passenger hour | — | To be given |
+| w | Weight of a minute of waiting against a minute on board | — | Not given by the cited works |
+
+*Table H5-20. External parameters of the impact estimates.*
+
+**H.3 — Capítulo nuevo: gestión del proyecto, antes de las conclusiones.** Se escribe 12 (número libre); el builder lo numera 8 y pasa Conclusions a 9 y References a 10. Riesgos: categorías del spec; evidencias en el REPORT (bridge: `docs/plan/reports/FIX-bridge-REPORT.md`; outbox: `docs/plan/WP-09-decisions-recovery.md` §3; K3/K5/K6: `experiments/reports/h4.md`). 1 PM = 162,5 h es un convenio; el coste por PM es un supuesto (los dos los confirma Milton).
+
+:: insert-before "8. Conclusions and future work"
+
+# 12. Project management
+
+### 12.1. Methodology
+
+**Sequential design, then increments with continuous integration.** H1 to H3 were sequential: problem and objectives, state of the art, then requirements, use cases and design, each milestone built on the reviewed previous one. From H4 the prototype was built in fourteen work packages (WP0–WP13), in a fixed order in which each package leaves a working system. Each package starts from a written specification whose acceptance tests, with numerical thresholds, are written first and committed failing; the code follows in small commits, each passing lint and unit tests, and the package closes with its acceptance tests, its integration tests on the full stack and a report. A threshold is never relaxed to make a test pass. The method is therefore incremental with continuous integration, not waterfall: the design was fixed before the code, but each increment was integrated, tested and shown before the next one. Section G.4 states how AI tools were used.
+
+### 12.2. Schedule
+
+Figure H5-8 shows the schedule: the tasks of Annex A for milestones H2 to H5, over the period between the previous delivery and the milestone, and the work packages of the prototype, from their first to their last commit. Implementation took place in the second half of November (WP0–WP9) and the first week of December (WP10–WP13). Table H5-17 gives the dates and their source.
+
+![Figure H5-8. Schedule of the project: tasks of Annex A per milestone, with their hours (blue), and work packages of the prototype from their first to their last commit (orange). Dashed lines mark the deliveries.](figures/h5_gantt.png)
+
+### 12.3. Risk analysis
+
+Fifteen risks were identified in four categories: management; technological, including computational; financial and administrative; and use and exploitation of the results. Probability (P) and impact (I) are scored from 1 (low) to 3 (high), and the score is their product. The view is pessimistic: a risk is listed if it could plausibly happen at this scale, and ten of the fifteen did happen, at least in part. Table H5-13 places every risk; Table H5-14 gives the five with the highest score, ties broken by impact and then by whether the risk occurred. Table H5-18 is the full register.
+
+| Impact \ Probability | Low (1) | Medium (2) | High (3) |
+|---|---|---|---|
+| High (3) | R8 | R1, R5, R13, R14 | R7, R9 |
+| Medium (2) | — | R6, R11, R15 | R2, R3, R10, R12 |
+| Low (1) | — | — | R4 |
+
+*Table H5-13. Risk matrix: every risk of the register by probability and impact.*
+
+| ID | Risk | P × I | Mitigation | Occurred |
+|---|---|---|---|---|
+| R7 | KPI targets not met by the design | 3×3=9 | Targets fixed before measuring; causes measured and reported, never a lowered target | Yes: K3, K5 and K6 (Section 7.5) |
+| R9 | The simulator does not represent real operation, so the damping is optimistic | 3×3=9 | Declared as a limitation; validation against real operation planned (Section 8.3) | Yes, as a limitation: the evaluator uses the model of the world, and the hold costs more on board than it saves at stops |
+| R5 | Failure of the fog–cloud messaging | 2×3=6 | Outbox before the acknowledgement; producer recreated after a fatal error; regression test | Yes: fatal error of the Kafka producer of the bridge in WP9, fixed on 24 November |
+| R14 | The operator does not act on the recommendations | 2×3=6 | Ranked list with pros and cons; the operator decides | Partly: as ranked, the hold costs passenger time (Section 7.5) |
+| R1 | A team member becomes unavailable | 2×3=6 | Self-contained specification and report per work package; every task shared by at least two members (Annex A) | No record in the repository |
+
+*Table H5-14. The five highest risks.*
+
+### 12.4. Effort and budget
+
+Effort is counted in person-months (PM). By convention, 1 PM = 37.5 h per week × 4.33 weeks ≈ 162.5 h. The hours are those of Annex A, split among the members by the share of each task (Table H5-15). Personnel is costed at €3,200 per PM, an assumption rather than a measured figure: the gross salary of a junior data engineer in Madrid, about €29,000 a year, plus 31.5% employer social security, divided by 12. Travel and subsistence are zero, because all the work and every presentation took place in Madrid. Indirect costs are 25% of the direct costs (Table H5-16). Table H5-19 breaks the effort down by task and member.
+
+{{data:effort_by_milestone}}
+
+*Table H5-15. Effort by milestone and member, in hours and person-months.*
+
+{{data:budget}}
+
+*Table H5-16. Budget of the project.*
+
+**H.4 — Anexo A: horas del H5, en el formato de los hitos anteriores.**
+
+:: add-rows "Table 60"
+
+{{data:annex_a_h5}}
+
+**H.5 — Figuras (Luengo).** Diagrama de componentes redibujado con colores legibles y al anexo; secuencia "failure and recovery" (figura 14 de H4) redibujada con las acciones en orden; las dos generadas por `scripts/make_docs.py` (no había fuente editable).
+
+:: replace-figure "Figure 17"
+
+![Figure 17. Component diagram: the components of each subsystem and the interfaces between them (Tables 41 and 42), redrawn so that it reads in colour and in grey.](generated/components.png)
+
+:: insert-before "Table 41 explains each component"
+
+Figure 17 shows the components grouped by subsystem and the interfaces between them.
+
+:: replace-figure "Figure 14"
+
+![Figure 14. Sequence — failure and recovery (UC03, UC05, UC06, UC10). The alert is classified first; only an action-required alert produces candidates. Calls are solid, replies dashed.](generated/sequence_failure_recovery.png)
+
+**H.6 — Anexo G: gestión del proyecto en detalle y uso de IA.** La nota de IA está pendiente de aprobación del grupo (REPORT).
+
+:: new-annex "Annex G. Project management in detail"
+
+The detail of Chapter 8: the dates of the schedule, the full register of risks, the effort by task, and how AI tools were used.
+
+### G.1. Schedule
+
+:: move "Figure H5-8" => "Annex G"
+:: append-to "Annex G. Project management in detail"
+
+{{data:schedule}}
+
+*Table H5-17. Dates of the schedule and their source.*
+
+### G.2. Risk register
+
+| ID | Category | Risk | P × I | Mitigation | Occurred |
+|---|---|---|---|---|---|
+| R1 | Management | A team member becomes unavailable (illness, other courses) | 2×3=6 | Self-contained specification and report per work package; every task shared by at least two members | No record in the repository |
+| R2 | Management | Two deliveries close together (H4 presentation and document five days apart) overload the team | 3×2=6 | Fixed order of work packages, demonstration first; document built by script | Yes: WP10 started before the H4 document and ended after it |
+| R3 | Management | The scope grows beyond what can be built (thirteen functionalities designed) | 3×2=6 | Two increments; core and extensions separated (Section 5.11) | Yes, contained: F2, F5, F7, F8 and F13 stay as design |
+| R4 | Management | Corrections after each evaluation force rework of the document | 3×1=3 | Document built from a list of changes, so a correction is one more line | Yes: the corrections of H4 |
+| R5 | Technological | Failure of the fog–cloud messaging | 2×3=6 | Outbox before the acknowledgement; producer recreated after a fatal error; regression test | Yes: fatal error of the Kafka producer of the bridge in WP9 |
+| R6 | Technological | Silent loss of data: the outbox ignores a repeated message identifier, so a world re-run with the same seed is dropped | 2×2=4 | Temporary outbox, lake and clean Kafka in every test that crosses the bridge | Yes: found in WP9 |
+| R7 | Technological | KPI targets not met by the design | 3×3=9 | Targets fixed before measuring; causes measured and reported | Yes: K3, K5 and K6 |
+| R8 | Technological (computational) | The paired simulation does not fit its time budget of 120 s | 1×3=3 | Warm pool of processes; fallback holding rule | No: 0.48 s at the 95th percentile |
+| R9 | Technological | The simulator does not represent real operation, so the damping is optimistic | 3×3=9 | Declared as a limitation; validation against real operation planned | Yes, as a limitation |
+| R10 | Technological | Limits of the data source (two buses per line and stop, 250,000 requests per day) | 3×2=6 | Rule for hidden buses; data source behind an interface (D10) | Yes: cause of K3; one account covers about 115 stops |
+| R11 | Financial and administrative | Managed cloud services need payment or account approval | 2×2=4 | The whole prototype runs locally, the cloud tier included | No: avoided by design |
+| R12 | Financial and administrative | Access to real EMT data (accounts, AVL feed) is not granted in time | 3×2=6 | Synthetic corridor with ground truth; data source behind an interface | Yes: the prototype uses synthetic data |
+| R13 | Financial and administrative | Video on board conflicts with data protection [56] | 2×3=6 | Only counts leave the bus; calibration clips blurred and deleted (NFR01) | No: counting not implemented |
+| R14 | Use and exploitation | The operator does not act on the recommendations | 2×3=6 | Ranked list with pros and cons; the operator decides | Partly: as ranked, the hold costs passenger time |
+| R15 | Use and exploitation | False alerts wear down the operator's attention | 2×2=4 | False-alert target (K7); limits calibrated for a long run without false signals | No: 0.17 per line and week |
+
+*Table H5-18. Risk register.*
+
+### G.3. Effort by task
+
+{{data:effort_by_task}}
+
+*Table H5-19. Effort by task and member, in hours and person-months.*
+
+### G.4. Use of AI tools
+
+The code of the prototype was written by AI coding agents (Claude Code), one work package at a time, from specifications and acceptance tests defined beforehand. The team fixed the design, the acceptance criteria and the thresholds, and reviewed each package before merging it. Parts of the text of this document were drafted with AI assistance and reviewed by the team. The figures are generated by scripts from the results of the experiments.
+
+---
+
 ## G. Límite de páginas (WP13b): acrónimos a un anexo
 
 > Regla nueva: 50 páginas para todo lo que va antes del Anexo A (portada, información, autores, índices, listas, acrónimos y capítulos 1–8). Primer recorte del orden del spec: la tabla de acrónimos (≈ 3 páginas) pasa a un anexo propio. Medidas en el REPORT de WP13b.
 
-:: new-annex "Annex G. Definitions and Acronyms"
+:: new-annex "Annex H. Definitions and Acronyms"
 
 The acronyms and terms used in the document, with their definitions.
 
-:: move-body "Definitions and Acronyms" => "Annex G"
+:: move-body "Definitions and Acronyms" => "Annex H"
 
 > Segundo recorte: las listas de figuras y tablas del principio solo incluyen las del cuerpo; las de los anexos van, estáticas y enlazadas a su pie, en un anexo de listas al final.
 
-:: new-annex "Annex H. Lists of figures and tables of the annexes"
+:: new-annex "Annex I. Lists of figures and tables of the annexes"
 
-The figures and tables of Annexes A to G, in the order in which they appear. Each entry links to its caption.
+The figures and tables of Annexes A to H, in the order in which they appear. Each entry links to its caption.
 
-:: annex-lists "Annex H"
+:: annex-lists "Annex I"
 

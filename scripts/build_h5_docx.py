@@ -27,6 +27,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import yaml
 from docx import Document
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
@@ -36,6 +37,7 @@ from lxml import etree
 ROOT = Path(__file__).resolve().parents[1]
 DESIGN = ROOT / "docs/design"
 BASE, MD = DESIGN / "EMTRA_H4.docx", DESIGN / "h5_sections.md"
+BUDGET, SCHEDULE = DESIGN / "budget_inputs.yaml", DESIGN / "schedule.yaml"
 DEFAULT_OUT = DESIGN / "EMTRA_H5.docx"
 TABLE_WIDTH = 9900   # dxa, as the tables of the base
 
@@ -45,7 +47,7 @@ SECNUM = r"(?:\d+|[A-Z])(?:\.\d+)+"
 SECREF = re.compile(rf"(?<![\w.])(Sections?|Annex|§) ?({SECNUM}"
                     rf"(?:(?:, | and | or | to |–){SECNUM})*)")
 DIRECTIVE = re.compile(r'^:: ([a-z-]+) "((?:[^"\\]|\\.)*)"(?: => "((?:[^"\\]|\\.)*)")?\s*$')
-WORKING = re.compile(r"^(#{2,4} [A-E](\.\d+)? — |\*\*[A-E]\.\d+ — |---\s*$)")
+WORKING = re.compile(r"^(#{2,4} [A-Z](\.\d+)? — |\*\*[A-Z]\.\d+ — |---\s*$)")
 NO_BODY = {"replace", "replace-paragraph", "replace-paragraph-start", "set-cell", "remove-figure",
            "move", "move-section", "drop-page-breaks", "replace-math", "number-rows",
            "remove-paragraph", "move-body", "annex-lists"}
@@ -254,6 +256,120 @@ def md_rows(lines: list[str]) -> list[list[str]]:
     return rows
 
 
+# -- tables computed from data files ------------------------------------------------------------
+# A content line `{{data:NAME}}` becomes the Markdown table NAME, computed from
+# docs/design/budget_inputs.yaml or docs/design/schedule.yaml, so no figure in it is typed by hand.
+DATA_LINE = re.compile(r"\{\{data:([a-z_0-9]+)\}\}")
+
+
+def load_yaml(path: Path) -> dict:
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
+def num(x: float, digits: int = 1) -> str:
+    """1,234.5 / 12 (trailing zeros dropped)."""
+    s = f"{x:,.{digits}f}"
+    return s.rstrip("0").rstrip(".") if "." in s else s
+
+
+def eur(x: float) -> str:
+    return f"€{x:,.0f}"
+
+
+def effort(b: dict) -> list[tuple[str, dict, list[float]]]:
+    """(milestone, task, hours of each member) for every task, in file order."""
+    out = []
+    for m in b["milestones"]:
+        for t in m["tasks"]:
+            if len(t["shares"]) != len(b["members"]) or abs(sum(t["shares"]) - 100) > 0.1:
+                raise Unapplied(f"{m['id']} {t['task']}: shares must be one per member, sum 100")
+            out.append((m["id"], t, [t["hours"] * s / 100 for s in t["shares"]]))
+    return out
+
+
+def budget(b: dict) -> dict[str, float]:
+    hours = sum(t["hours"] for _, t, _ in effort(b))
+    pm = hours / b["pm_hours"]
+    personnel = pm * b["cost_per_pm_eur"]
+    direct = personnel + b["travel_eur"]
+    indirect = direct * b["indirect_rate"]
+    return {"hours": hours, "pm": pm, "personnel": personnel, "travel": b["travel_eur"],
+            "direct": direct, "indirect": indirect, "total": direct + indirect}
+
+
+def md(rows: list[list[str]]) -> list[str]:
+    return ["| " + " | ".join(r) + " |" for r in rows[:1]] + \
+        ["|" + "---|" * len(rows[0])] + ["| " + " | ".join(r) + " |" for r in rows[1:]]
+
+
+def data_table(name: str) -> list[str]:
+    b = load_yaml(BUDGET)
+    first = [m.split()[0] for m in b["members"]]
+    if name == "annex_a_h5":
+        # rows for the work organization chart of Annex A, in its own format
+        head = ["MILESTONE -TASKS", *["NAME OF TEAM MEMBER"] * len(first),
+                "DESCRIPTION OF THE ACTIVITIES CARRIED OUT DURING THE MILESTONE", "WORK HOURS"]
+        rows = [head, ["H5.", *[""] * (len(first) + 2)]]
+        for mid, t, _ in effort(b):
+            if mid == "H5":
+                rows.append([t["task"], *[f"{num(s, 2)}%" for s in t["shares"]],
+                             t.get("description", ""), f"{num(t['hours'])}h"])
+        return md(rows)
+    if name == "effort_by_milestone":
+        rows = [["Milestone", *[f"{f} (h)" for f in first], "Total (h)", "Person-months"]]
+        tot = [0.0] * len(first)
+        for mid in [m["id"] for m in b["milestones"]]:
+            per = [sum(h[i] for m, _, h in effort(b) if m == mid) for i in range(len(first))]
+            tot = [a + x for a, x in zip(tot, per, strict=True)]
+            rows.append([mid, *[num(x) for x in per], num(sum(per)),
+                         num(sum(per) / b["pm_hours"], 2)])
+        rows.append(["**Total**", *[f"**{num(x)}**" for x in tot], f"**{num(sum(tot))}**",
+                     f"**{num(sum(tot) / b['pm_hours'], 2)}**"])
+        return md(rows)
+    if name == "budget":
+        c = budget(b)
+        return md([["Concept", "Basis", "Amount"],
+                   ["Personnel", f"{num(c['pm'], 2)} PM × {eur(b['cost_per_pm_eur'])} per PM",
+                    eur(c["personnel"])],
+                   ["Travel and subsistence", "All work and presentations in Madrid",
+                    eur(c["travel"])],
+                   ["**Direct costs**", "Personnel + travel and subsistence",
+                    f"**{eur(c['direct'])}**"],
+                   ["Indirect costs", f"{num(100 * b['indirect_rate'])}% of the direct costs",
+                    eur(c["indirect"])],
+                   ["**Total**", "Direct + indirect", f"**{eur(c['total'])}**"]])
+    if name == "effort_by_task":
+        rows = [["Milestone", "Task", "Hours", *[f"{f} (h)" for f in first], "PM"]]
+        for mid, t, h in effort(b):
+            rows.append([mid, t["task"], num(t["hours"]), *[num(x) for x in h],
+                         num(t["hours"] / b["pm_hours"], 2)])
+        return md(rows)
+    if name == "schedule":
+        s = load_yaml(SCHEDULE)
+        rows = [["Item", "From", "To", "Source"]]
+        prev = s["start"]
+        for m in s["milestones"]:
+            if m["date"] is None:
+                rows.append([m["id"], "—", "—", m["source"]])
+                continue
+            rows.append([f"{m['id']} tasks (Annex A)", f"{prev:%d %b %Y}", f"{m['date']:%d %b %Y}",
+                         m["source"]])
+            prev = m["date"]
+        for w in s["work_packages"]:
+            rows.append([f"{w['id']} {w['name']}", f"{w['first']:%d %b %Y}",
+                         f"{w['last']:%d %b %Y}", "git log"])
+        return md(rows)
+    raise Unapplied(f"unknown data table {name!r}")
+
+
+def expand_data(lines: list[str]) -> list[str]:
+    out: list[str] = []
+    for ln in lines:
+        m = DATA_LINE.fullmatch(ln.strip())
+        out += data_table(m[1]) if m else [ln]
+    return out
+
+
 # -- the document -------------------------------------------------------------------------------
 class Builder:
     def __init__(self, base: Path) -> None:
@@ -265,6 +381,9 @@ class Builder:
         self.t_body = self._ppr(P, lambda p: p.text.startswith("The chain has four steps"))
         self.t_tcap = self._ppr(P, lambda p: p.style.name == "EMTRA Table Caption")
         self.t_fcap = self._ppr(P, lambda p: p.style.name == "EMTRA Figure Caption")
+        chapter = next(p for p in P if p.text.startswith("7. Tests and validation"))
+        self.t_h1 = copy.deepcopy(chapter._p.pPr)
+        self.t_break = copy.deepcopy(chapter._p.getprevious())
         self.t_bullet = self._ppr(P, lambda p: p._p.pPr is not None
                                   and p._p.pPr.find(qn("w:numPr")) is not None
                                   and p.style.name == "normal")
@@ -353,7 +472,16 @@ class Builder:
         head_tr, body_tr = trs[0], trs[1]
         for tr in trs:
             tbl.remove(tr)
-        # mean text length of each column, so the columns with most text get most width
+        widths = self.set_grid(tbl, rows)
+        for k, r in enumerate(rows):
+            tbl.append(self.row(head_tr if k == 0 else body_tr, r, widths, head=k == 0))
+        return tbl
+
+    @staticmethod
+    def set_grid(tbl, rows: list[list[str]]) -> list[int]:  # noqa: ANN001
+        """Grid of a table built from Markdown rows: the mean text length of each column, so
+        the columns with most text get most width (the layout step refines it)."""
+        n = len(rows[0])
         lens = [sum(len(re.sub(r"[*`]", "", r[j])) for r in rows) / len(rows) for j in range(n)]
         words = [max(len(w) for r in rows for w in re.sub(r"[*`]", "", r[j]).split() or [""])
                  for j in range(n)]
@@ -366,9 +494,7 @@ class Builder:
             gc = OxmlElement("w:gridCol")
             gc.set(qn("w:w"), str(w))
             grid.append(gc)
-        for k, r in enumerate(rows):
-            tbl.append(self.row(head_tr if k == 0 else body_tr, r, widths, head=k == 0))
-        return tbl
+        return widths
 
     def row(self, template, values: list[str], widths: list[int] | None = None,  # noqa: ANN001
             head: bool = False):  # noqa: ANN201
@@ -425,7 +551,10 @@ class Builder:
                     i += 1
                 out.append(self.table(md_rows(block)))
                 continue
-            if m := re.fullmatch(r"(#{3,4}) ((?:\d+|[A-Z])(?:\.\d+)*\. .+)", ln):
+            if m := re.fullmatch(r"# (\d+\. .+)", ln):
+                # a new chapter: page break and chapter heading, as the chapters of the base
+                out += [copy.deepcopy(self.t_break), para(self.t_h1, m[1])]
+            elif m := re.fullmatch(r"(#{3,4}) ((?:\d+|[A-Z])(?:\.\d+)*\. .+)", ln):
                 out.append(para(self.t_h2 if len(m[1]) == 3 else self.t_h3, m[2]))
             elif ln.startswith("#"):
                 raise Unapplied(f"heading without a section number: {ln[:60]}")
@@ -444,6 +573,7 @@ class Builder:
 
     # -- directives ----------------------------------------------------------------------------
     def apply(self, d: Directive) -> None:
+        d.body = expand_data(d.body)
         getattr(self, "d_" + d.name.replace("-", "_"))(d)
 
     def d_replace(self, d: Directive) -> None:
@@ -493,8 +623,11 @@ class Builder:
                            f"table with first header cell {ref!r}")
 
     def check_header(self, tbl, rows: list[list[str]], ref: str) -> None:  # noqa: ANN001
-        head = [ptext(tc.find(qn("w:p"))).strip()
-                for tc in tbl.find(qn("w:tr")).findall(qn("w:tc"))]
+        """The header of the new rows is the first row of the table, or the second when the
+        first is a title merged across the table."""
+        trs = tbl.findall(qn("w:tr"))[:2]
+        tr = next((t for t in trs if len(t.findall(qn("w:tc"))) == len(rows[0])), trs[0])
+        head = [ptext(tc.find(qn("w:p"))).strip() for tc in tr.findall(qn("w:tc"))]
         if [re.sub(r"[*`]", "", c) for c in rows[0]] != head:
             raise Unapplied(f"{ref}: header {rows[0]} differs from the document's {head}")
 
@@ -502,11 +635,20 @@ class Builder:
         tbl = self.target_table(d.arg)
         rows = md_rows(d.body)
         self.check_header(tbl, rows, d.arg)
-        last = tbl.findall(qn("w:tr"))[-1]
+        trs = tbl.findall(qn("w:tr"))
+        last = trs[-1]
         if len(last.findall(qn("w:tc"))) != len(rows[0]):
             raise Unapplied(f"{d.arg}: last row has merged cells")
+
+        def shape(cells: list[str]) -> list[bool]:
+            return [bool(re.sub(r"[*`]", "", c).strip()) for c in cells]
+
         for r in rows[1:]:
-            new = self.row(last, r)
+            # the format of the last row with the same filled cells (a milestone row of
+            # Annex A copies the previous milestone row), else of the last row
+            like = [t for t in trs if len(t.findall(qn("w:tc"))) == len(r)
+                    and shape([ptext(tc) for tc in t.findall(qn("w:tc"))]) == shape(r)]
+            new = self.row(like[-1] if like else trs[-1], r)
             last.addnext(new)
             last = new
 
@@ -515,13 +657,14 @@ class Builder:
         rows = md_rows(d.body)
         trs = tbl.findall(qn("w:tr"))
         head_cells = len(trs[0].findall(qn("w:tc")))
-        if head_cells != len(rows[0]):
-            raise Unapplied(f"{d.arg}: {head_cells} columns in the document, {len(rows[0])} new")
+        # more or fewer columns are allowed: the cells copy the format of the existing ones and
+        # the layout step sets the grid and the widths again
         body_tr = next((tr for tr in trs[1:] if len(tr.findall(qn("w:tc"))) == head_cells), None)
         if body_tr is None:
             raise Unapplied(f"{d.arg}: no body row without merged cells to copy")
-        new_head = self.row(trs[0], rows[0], head=True)
-        new_body = [self.row(body_tr, r) for r in rows[1:]]
+        widths = self.set_grid(tbl, rows) if len(rows[0]) != head_cells else None
+        new_head = self.row(trs[0], rows[0], widths, head=True)
+        new_body = [self.row(body_tr, r, widths) for r in rows[1:]]
         for tr in trs:
             tbl.remove(tr)
         tbl.append(new_head)
@@ -545,7 +688,11 @@ class Builder:
             raise Unapplied(f"replace-figure {d.arg!r}")
         cap = self.caption("Figure", m[1])
         pic = cap.getprevious()
-        if not has_drawing(pic):
+        while pic is not None and (pic.tag in (qn("w:bookmarkStart"), qn("w:bookmarkEnd"))
+                                   or (pic.tag == qn("w:p") and not ptext(pic).strip()
+                                       and not has_drawing(pic))):
+            pic = pic.getprevious()   # bookmarks and empty spacers between picture and caption
+        if pic is None or not has_drawing(pic):
             raise Unapplied(f"{d.arg}: no picture right before its caption")
         new = self.elements(d.body)
         if len(new) != 2 or not has_drawing(new[0]) \
@@ -562,6 +709,10 @@ class Builder:
 
     def d_insert_before(self, d: Directive) -> None:
         anchor = self.starting(d.arg)
+        prev = anchor.getprevious()
+        if self.level(anchor) == 1 and prev is not None and prev.tag == qn("w:p") \
+                and not ptext(prev).strip() and prev.find(f".//{qn('w:br')}") is not None:
+            anchor = prev      # before a chapter: in front of the page break that opens it
         for el in self.elements(d.body, self._bullet_for(anchor)):
             anchor.addprevious(el)
 
@@ -804,7 +955,7 @@ class Builder:
                     chapters += 1
                     where = str(chapters)
                     if (m := re.match(r"(\d+)\. ", ptext(p))) and int(m[1]) != chapters:
-                        problems.append(f"chapter {ptext(p)[:40]!r} is chapter {chapters}")
+                        replace_span(p, 0, len(m[1]), str(chapters))    # a chapter was added
                 else:
                     where = None
                 continue

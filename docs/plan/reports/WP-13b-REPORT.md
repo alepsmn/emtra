@@ -93,7 +93,6 @@ Aplicados: H5-1 y la tabla de componentes (−4 juntos, medido). En el cuerpo qu
 
 ## Supuestos y decisiones tomadas
 
-- **Pregunta abierta para Milton (§4).** El profesor pregunta "what EMTRA adds?" junto a la Table 33 del H4 (Table 34 del H5). No se ha cambiado el título de 3.2 ni la tabla. Lo que sí cambió es el pie (corrección 7) y, por la corrección 6, la tabla resumen 3.4 tiene la columna "choice and why". Queda por decidir si eso responde a la pregunta o si 3.2 debe decir explícitamente qué añade EMTRA.
 - Las listas de figuras y tablas del principio solo recogen el cuerpo (paso 2). Las de los anexos son texto estático al final de Annex H, sin números de página, porque es lo más simple que Google Docs conserva al importar.
 - Los acrónimos van a Annex G ("Definitions and Acronyms") con su texto completo; el título desaparece del principio.
 - Las tablas 13–24 del H4 ya no se mueven al anexo por separado: van con sus secciones a Annex F.
@@ -136,3 +135,155 @@ Tablas nuevas: estado del arte (`new_soa_1.png`, `new_soa_2.png`), integración 
 ## Filas añadidas a DEVIATIONS.md
 
 Ninguna: no cambia ningún contrato ni el comportamiento del sistema.
+
+---
+
+# WP13c — REPORT
+
+Segunda pasada sobre el H5 tras la clase del 9-dic y los comentarios de David Luengo. Misma rama (`wp-13b-doc-fixes`). Todo pasa por el builder: directivas en `docs/design/h5_sections.md` (bloque H nuevo y cambios en A–G), datos en `docs/design/budget_inputs.yaml` y `docs/design/schedule.yaml`, y pasos genéricos nuevos en `scripts/build_h5_docx.py`. Las figuras nuevas salen de scripts. No se ha tocado código del sistema, `config/` ni umbrales. Nada a mano sobre el `.docx`.
+
+## Hecho
+
+| § | Punto | Hecho | Dónde (H5) | Cómo |
+|---|---|---|---|---|
+| 0 | Tabla 33 del H4 (prácticas) con columna "In EMTRA" | sí | 3.2, Table 2 (cuerpo) | `replace-table "Table 10"` de 4 columnas; quitado su `move` al anexo; frase de introducción remite a 9.3 |
+| 0 | Pregunta abierta "what EMTRA adds?" | quitada | — | la responde la columna nueva |
+| 0 | Columna "Technology" en la tabla de elecciones | sí | 3.4, Table 3 | productos copiados de la tabla de stack (5.4); F13 dice que no hay tecnología fijada |
+| 0 | Ocupación: conformal sobre la carga como trabajo futuro | sí | 2.2 (F12) y 9.3 | frase en F12 con "(Section 9.3)"; viñeta "Confidence for the occupancy" |
+| 0 | Capacidad 80/80/60 exacta | sin cambio | — | ya está así en el documento |
+| 1 | Casos de uso, secuencias y tablas de funcionalidades en anexos; el texto nombra los grupos | verificado | 4.x, Annex D | sin cambios |
+| 1 | Tablas del SoA en anexo salvo la 33 y la de elecciones | sí | 3.2, 3.4 | la 33 vuelve al cuerpo por §0 |
+| 1 | Frases de introducción de tablas y márgenes | verificado | — | ya en WP13b |
+| 1 | Fórmulas: n minúscula y símbolos definidos junto a la fórmula | sí | 3.3, F.1, F.x | añadido: t_j^obs, t_j^sch y 1[·] tras OTP; t_k^arr y "n estimates" en F.1; n en SMAPE; k y h en la fila CUSUM. El resto ya estaba definido. La sospecha de que el gorro de ŷ se perdía en SMAPE era falsa: se renderiza bien |
+| 2.1 | Líneas de tiempo del cuerpo al anexo | no aplica | — | ninguna figura del cuerpo es una línea de tiempo (lista abajo) |
+| 2.1 | Diagrama de componentes redibujado y al anexo | sí | Annex E (Figure 31); 5.3 lo cita con "(Annex E)" | `scripts/make_docs.py` → `generated/components.puml/.png`; colores claros por subsistema, legibles en gris |
+| 2.1 | Secuencia "failure and recovery" redibujada | sí | Annex D.10 (Figure 28) | `generated/sequence_failure_recovery.puml/.png`; interpretación abajo |
+| 2.2 | Coste neto del hold | sí | 2.2, 7.4, 7.5, 9.2, 9.3, intro, UC05 | ver "Resultado §2.2" |
+| 2.3 | KPIs de impacto ligados a O1–O5 | sí | 7.6 (Table 9), Annex E.6 | medido de `experiments/reports/*.md` y `runs/`; estimado como fórmula; parámetros sin fuente como símbolo |
+| 2.4 | Capítulo "Project management" antes de conclusiones | sí | Cap. 8; Conclusions pasa a 9 | `# 12. ...` en el `.md`; el builder lo numera |
+| 2.4 | Metodología | sí | 8.1 | secuencial H1–H3, WPs con tests de aceptación primero, `make lint test`, "incremental with continuous integration, not waterfall" |
+| 2.4 | Gantt desde fichero de datos | sí | Figure 37 en Annex G.1; tabla de fechas en G.1 | `scripts/h5_figures.py gantt` lee los dos YAML; al anexo para cumplir páginas ("en el cuerpo si cabe": no cabía) |
+| 2.4 | Riesgos | sí | 8.3 (matriz + top 5), G.2 (registro, 15 riesgos) | ver abajo |
+| 2.4 | PM y presupuesto | sí | 8.4 (Tables 12–13), G.3, Annex A | `{{data:...}}` desde `budget_inputs.yaml` |
+| 2.5 | Introducción y resumen con resultados H5 | sí | Cap. 1, "Results." | mismo orden y cifras que 9.2 |
+| 2.5 | Conclusiones O1–O5 | sí | 9.2 | sustituye a la viñeta del primer incremento; K3, K5, K6 dichos como están |
+| 2.5 | Trabajo futuro | sí | 9.3 | ranking por tiempo total; tres niveles de automatización; short-turn, refuerzo, F2, F5, F7, F13 con su porqué; ocupación; otros usos del lazo |
+| 2.5 | Nota sobre IA | sí, **pendiente de aprobación del grupo** | Annex G.4; 8.1 la cita | solo lo que el repo respalda |
+
+### Pasos genéricos nuevos del builder (con test)
+
+- `# N. Title` crea un capítulo (salto de página + Heading 1 clonados); `insert-before` sobre un capítulo entra delante de su salto; los números de capítulo se reescriben al orden real. Test: `test_h5_headings_numbered_without_gaps` (ahora 10 capítulos).
+- Líneas `{{data:NAME}}`: tablas calculadas desde YAML (`effort_by_milestone`, `budget`, `effort_by_task`, `schedule`, `annex_a_h5`). Tests: `test_h5_budget_tables_follow_inputs` (recalcula horas, PM y total = directos × 1,25 de forma independiente), `test_h5_annex_a_has_h5_tasks`.
+- `add-rows` reconoce cabeceras en la primera o segunda fila (Annex A tiene una fila de título) y copia el formato de la última fila con la misma forma.
+- `replace-table` admite otro número de columnas (rehace la rejilla); `replace-figure` salta marcadores y párrafos vacíos entre imagen y pie.
+- Registro de riesgos: `test_h5_risk_register` (12–16 riesgos, 4 categorías, P×I = puntuación, la matriz coloca cada riesgo en su P e I).
+
+### Líneas de tiempo (§2.1)
+
+Figuras del cuerpo (Figures 1–7): caso de uso general, UC01, detección por tipo y tramo, recall frente a falsas alertas, amortiguación E3, MAE por horizonte, cobertura F12. Ninguna es una línea de tiempo. Las que sí lo son ("one run from the inside", el dashboard con su eje temporal, las secuencias y ahora el Gantt) ya estaban o quedan en anexos.
+
+### Secuencia "failure and recovery": interpretación
+
+Participantes en el orden en que actúan: Timer → EMTRA → Storage → Operator → Passenger. Primero se clasifica la alerta; solo si requiere acción (`opt action required`) se generan candidatos y se ordenan. El operador responde con línea discontinua (`apply / decline`); todas las respuestas son discontinuas y las llamadas continuas. Se interpretó "ordenar por cuándo actúan" como orden de primera aparición en el flujo, no por subsistema.
+
+## Resultado §2.2: coste neto del hold
+
+Qué mide cada campo (verificado en el código):
+
+- **A** (`excess_wait_pax_min`, `sim/engine.py`): exceso de espera en parada de la cohorte que llega en la hora siguiente al estado, todas las líneas, esperas completas.
+- **Retraso a bordo** (`onboard_delay_pax_min`): Σ hold × carga para cada bus de la línea retenida en la parada de control, en toda la corrida (1 h + 30 min de cola). Incluye pasajeros fuera de la cohorte.
+- **Ranking** (`_rank`, `sim/evaluator.py`): ordena solo por la media de A. El retraso a bordo aparece solo como contra.
+
+Las poblaciones no coinciden, así que no se suman exactamente; el retraso a bordo está sobrestimado respecto a la cohorte. Aun así, en las 16 evaluaciones de `runs/e3/results.json` el hold de rango 1 ahorra menos espera en parada de la que añade a bordo:
+
+| Escenario | Semilla | Ahorro A (pax·min) | A bordo (pax·min) | Neto peor (pax·min) |
+|---|---|---|---|---|
+| dd medium | 3205 | 29.6 | 187.8 | 158.2 |
+| dd medium | 3208 | 12.8 | 89.6 | 76.8 |
+| dd medium | 3210 | 25.7 | 185.9 | 160.3 |
+| dd medium | 3215 | 39.2 | 97.0 | 57.8 |
+| dd medium | 3217 | 35.4 | 87.6 | 52.2 |
+| dd high | 3205 | 27.8 | 188.1 | 160.3 |
+| dd high | 3208 | 23.4 | 177.3 | 153.9 |
+| dd high | 3210 | 27.1 | 186.0 | 158.9 |
+| dd high | 3213 | 29.9 | 81.7 | 51.8 |
+| dd high | 3214 | 27.2 | 93.3 | 66.0 |
+| breakdown medium | 3210 | 25.7 | 169.0 | 143.3 |
+| breakdown medium | 3212 | 13.6 | 136.4 | 122.8 |
+| breakdown medium | 3223 | 17.7 | 250.8 | 233.2 |
+| breakdown high | 3210 | 25.7 | 169.0 | 143.3 |
+| breakdown high | 3212 | 13.6 | 136.4 | 122.8 |
+| breakdown high | 3223 | 10.5 | 178.7 | 168.2 |
+
+Neto peor en 16/16. Cociente a bordo / ahorro: 2,5–17×. Ninguna referencia citada pondera espera frente a tiempo en vehículo, así que no se aplica factor. Se declara en 7.5 y la salvedad acompaña a cada frase que hablaba de ahorro: introducción (viñeta del ranking y resultados), 2.2 (definición de amortiguación), 7.4 (K9), UC05 (Annex D), 9.2 (O4) y 9.3 ("Rank by the total time of the passengers").
+
+## Horas del H5 y coste por PM (para que Milton lo revise)
+
+- **1 PM = 37,5 h/semana × 4,33 ≈ 162,5 h.** Convenio declarado como tal en 8.4.
+- **Horas H2–H4:** copiadas de Annex A del H4 entregado, tal cual.
+- **Horas H5 (128 h):** las fijadas por Milton, en `budget_inputs.yaml` con su descripción y reparto: implementación 40, validación 28, demo y vídeo 14, gestión 10, documento 24, presentación 12. Añadidas a Annex A con el mismo formato.
+- **Total:** 401,5 h ≈ 2,47 PM.
+- **Coste por PM: 3.200 €** (supuesto). Base: salario bruto de un data engineer junior en Madrid ≈ 29.000 €/año × 1,315 (Seguridad Social a cargo de la empresa) / 12 = 3.178 €, redondeado. Las dos cifras (salario y 31,5 %) no están tomadas de una fuente leída en esta pasada: confírmalas o cámbialas en el YAML.
+- **Viajes y dietas: 0 €** (Madrid). **Indirectos: 25 %** de los directos.
+- **Presupuesto:** personal 7.906 €, directos 7.906 €, indirectos 1.977 €, **total 9.883 €** (= directos × 1,25).
+
+## Parámetros de impacto sin fuente (quedan como símbolo)
+
+No se leyó ninguna fuente nueva en esta pasada; ningún parámetro externo tiene valor.
+
+| Símbolo | Qué es | Dónde |
+|---|---|---|
+| L | Líneas de la red EMT | operador en falsas alertas |
+| t_d | Tiempo del operador por alerta | operador en falsas alertas |
+| c_op | Coste horario de un operador | operador en falsas alertas |
+| N_F | Fallos al año de la población objetivo | fallos que llegan al operador |
+| N_h | Holds aplicados al año | valor del hold |
+| VoT | Valor de una hora de pasajero | valor del hold |
+| w | Peso de un minuto de espera frente a uno a bordo | valor del hold (umbral de rentabilidad: w > 2,5–17) |
+| S ≈ 4.900 | Paradas de la red | dato del propio documento (5.11), sin referencia citada |
+
+Para O5, [1] da ~2 min menos de espera con información en tiempo real, pero eso mide la información en sí, no el intervalo; no se estima ahorro.
+
+## Riesgos
+
+15 riesgos en 4 categorías (gestión 4, tecnológicos 6 incl. 1 computacional, financieros/administrativos 3, uso y explotación 2). P e I de 1 a 3; puntuación P×I. Ocurridos con evidencia en el repo:
+
+- R5 fatal error del productor Kafka del puente: `docs/plan/reports/FIX-bridge-REPORT.md` (24-nov).
+- R6 outbox que descarta en silencio con semilla repetida (msg_id determinista + `INSERT OR IGNORE`): `docs/plan/WP-09-decisions-recovery.md` §3.
+- R7 K3, K5 y K6 no cumplidos: `experiments/reports/h4.md`, `h5.md`.
+- R2 WP10 empezó antes del documento H4 y acabó después: fechas de git en `schedule.yaml`.
+- R1 indisponibilidad de un miembro: incluido como riesgo; no hay registro de que ocurriera.
+
+Top 5 del cuerpo: R7, R9, R5, R14, R1.
+
+## No hecho / en rojo (con motivo)
+
+- Gantt en el cuerpo: no cabía; está en Annex G.1 y 8.2 lo cita.
+- Fecha de H1: no consta en el repo (`null` en `schedule.yaml`, la tabla dice "not recorded"). La de H2 (12-oct) se tomó del H3 y es dudosa.
+- Nota de IA: escrita, **pendiente de aprobación del grupo**.
+
+## Páginas (LibreOffice 7.6.7, página de inicio de Annex A)
+
+| Estado | Annex A en |
+|---|---|
+| Final de WP13b | 51 |
+| + contenido WP13c (cap. 8, 7.6, resultados, conclusiones, tabla de prácticas de vuelta al cuerpo) | 59 |
+| + candidatos WP13b en su orden: tablas 56, 53, 39, 51 y figuras H5-3, H5-4 al Annex E | 53 |
+| + Gantt al Annex G | 52 |
+| + 9.2–9.3 más compactos (la página 51 quedaba en blanco por el salto antes de Annex A) | **51** |
+
+El margen es justo. Candidatos que quedan, de la tabla de WP13b: figura E3 (−1), figuras MAE + cobertura (−1), figuras de detección (−1), índice sin subsecciones de anexos (−1, necesita un paso nuevo del builder).
+
+## Cómo reproducir
+
+```bash
+uv run python scripts/build_h5_docx.py --force
+```
+
+Resultado: `make lint` en verde; `make test` 152 en verde; `make accept WP=13` 22 en verde (Annex A en la página 51), unos 255 s.
+
+Gantt: `uv run python -m scripts.h5_figures gantt`. Diagramas: `uv run python scripts/make_docs.py --no-tests`.
+
+## Filas añadidas a DEVIATIONS.md
+
+Ninguna.

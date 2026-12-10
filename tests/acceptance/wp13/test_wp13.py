@@ -242,7 +242,7 @@ def test_h5_headings_numbered_without_gaps(built):
         if where is None or parts != [where, *map(str, expect)]:
             problems.append(f"{text[:50]}: expected {'.'.join([str(where), *map(str, expect)])}")
         last = [int(x) for x in parts[1:]]
-    assert chapters == 9, chapters        # 1-8 and the references
+    assert chapters == 10, chapters       # 1-9 (8: project management, WP13c) and references
     assert not problems, problems
 
 
@@ -390,7 +390,91 @@ def _annex_a_page(docx: Path, workdir: Path) -> int:
 @pytest.mark.integration      # LibreOffice runs in a container
 def test_h5_pages_before_annex_a(built, tmp_path):
     """WP13b rule: at most 50 pages before Annex A (cover, document information, authors,
-    contents, lists, acronyms and Chapters 1-8). Measured in LibreOffice, Annex A must start
+    contents, lists and Chapters 1-9). Measured in LibreOffice, Annex A must start
     on page 51 at the latest; Google Docs paginates about 6 % shorter, a margin of about
     3 pages."""
     assert _annex_a_page(built[0], tmp_path) <= 51
+
+
+# -- WP13c: project management ------------------------------------------------------------------
+BUDGET = ROOT / "docs/design/budget_inputs.yaml"
+
+
+def _table_with_header(doc, first: str):  # noqa: ANN001, ANN202
+    """Rows (cell texts) of the first table whose header row starts with `first`."""
+    for t in doc.tables:
+        rows = [[c.text.strip() for c in r.cells] for r in t.rows]
+        for k in (0, 1):
+            if len(rows) > k and rows[k] and rows[k][0] == first:
+                return rows[k:]
+    raise AssertionError(f"no table with header {first!r}")
+
+
+def test_h5_budget_tables_follow_inputs(built):
+    """WP13c: effort and budget tables are computed from budget_inputs.yaml. Totals recomputed
+    here independently: hours = sum of the tasks, PM = hours / pm_hours, personnel = PM x
+    cost/PM, total = (personnel + travel) x (1 + indirect rate)."""
+    from docx import Document
+    doc = Document(str(built[0]))
+    b = yaml.safe_load(BUDGET.read_text())
+    tasks = [(m["id"], t) for m in b["milestones"] for t in m["tasks"]]
+    assert all(abs(sum(t["shares"]) - 100) < 0.1 for _m, t in tasks)
+    hours = sum(t["hours"] for _m, t in tasks)
+    direct = hours / b["pm_hours"] * b["cost_per_pm_eur"] + b["travel_eur"]
+    total = direct * (1 + b["indirect_rate"])
+
+    effort = _table_with_header(doc, "Milestone")
+    assert effort[-1][0] == "Total"
+    assert float(effort[-1][-2].replace(",", "")) == pytest.approx(hours)
+    assert float(effort[-1][-1]) == pytest.approx(hours / b["pm_hours"], abs=0.005)
+    per_ms = {r[0]: float(r[-2].replace(",", "")) for r in effort[1:-1]}
+    for ms in {m for m, _t in tasks}:
+        assert per_ms[ms] == pytest.approx(sum(t["hours"] for m, t in tasks if m == ms))
+
+    money = {r[0]: float(re.sub(r"[€,]", "", r[-1]))
+             for r in _table_with_header(doc, "Concept")[1:]}
+    assert money["Direct costs"] == pytest.approx(direct, abs=0.5)
+    assert money["Indirect costs"] == pytest.approx(direct * b["indirect_rate"], abs=0.5)
+    assert money["Total"] == pytest.approx(total, abs=0.5)
+    assert money["Total"] == pytest.approx(money["Direct costs"] * 1.25, abs=1)
+
+
+def test_h5_annex_a_has_h5_tasks(built):
+    """WP13c: the H5 tasks of budget_inputs.yaml are rows of Annex A, with their hours."""
+    from docx import Document
+    doc = Document(str(built[0]))
+    b = yaml.safe_load(BUDGET.read_text())
+    h5 = next(m for m in b["milestones"] if m["id"] == "H5")
+    annex = next(t for t in doc.tables if "PROJECT WORK ORGANIZATION" in t.rows[0].cells[0].text)
+    rows = [[c.text.strip() for c in r.cells] for r in annex.rows]
+    assert any(r[0] == "H5." for r in rows)
+    for t in h5["tasks"]:
+        hit = [r for r in rows if r[0] == t["task"]]
+        assert hit and hit[-1][-1] == f"{t['hours']:g}h", t["task"]
+
+
+def test_h5_risk_register(built):
+    """WP13c: 12-16 risks in the four categories, score = P x I, and the matrix of the body
+    places every risk of the register at its P and I."""
+    from docx import Document
+    doc = Document(str(built[0]))
+    # the top-5 table also starts with "ID"; the register is the one with a category column
+    risks = next([[c.text.strip() for c in r.cells] for r in t.rows][1:] for t in doc.tables
+                 if [c.text.strip() for c in t.rows[0].cells][:2] == ["ID", "Category"])
+    assert 12 <= len(risks) <= 16
+    cats = {r[1].split(" (")[0] for r in risks}
+    assert cats == {"Management", "Technological", "Financial and administrative",
+                    "Use and exploitation"}, cats
+    pi = {}
+    for r in risks:
+        m = re.fullmatch(r"(\d) ?× ?(\d) ?= ?(\d)", r[3])
+        assert m and int(m[1]) * int(m[2]) == int(m[3]), r[:4]
+        pi[r[0]] = (int(m[1]), int(m[2]))
+    matrix = _table_with_header(doc, "Impact \\ Probability")
+    placed = {}
+    for row in matrix[1:]:
+        imp = int(re.search(r"\((\d)\)", row[0])[1])
+        for p, cell in enumerate(row[1:], 1):
+            for rid in re.findall(r"R\d+", cell):
+                placed[rid] = (p, imp)
+    assert placed == pi

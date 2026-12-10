@@ -1,0 +1,33 @@
+# Schedule of the project, for the Gantt chart (scripts/h5_figures.py) and its data table in the
+# annex (scripts/build_h5_docx.py, {{data:schedule}}).
+
+# Milestones. `date` is the delivery of the document; `source` says where the date comes from.
+# H1 has no date in any file of the project: it is not drawn until Milton gives it.
+milestones:
+  - {id: H1, date: null, source: "not recorded in the repository (to be given by Milton)"}
+  - {id: H2, date: 2026-10-12, source: "Actual Delivery Date carried in the H3 base document (EMTRA_H3.docx)"}
+  - {id: H3, date: 2026-10-30, source: "Document History, version 6"}
+  - {id: H4, date: 2026-11-30, source: "PLAN.md (presentation 25-Nov, document 30-Nov)"}
+  - {id: H5, date: 2026-12-17, source: "PLAN.md (presentation 16-Dec, document 17-Dec)"}
+
+# First day of the work on the document (Document History, version 1).
+start: 2026-09-24
+
+# Work packages of the prototype: first and last commit that names each one (git log, all
+# branches). WP13 counts the H4 document build of 23-Nov and 2-Dec; WP13b/c are the corrections.
+work_packages:
+  - {id: WP0, name: "Repository and fog compose", first: 2026-11-15, last: 2026-11-15}
+  - {id: WP1, name: "Contracts and shared modules", first: 2026-11-15, last: 2026-11-15}
+  - {id: WP2, name: "Corridor simulator", first: 2026-11-15, last: 2026-11-15}
+  - {id: WP3, name: "Ingestor (F1)", first: 2026-11-15, last: 2026-11-16}
+  - {id: WP4, name: "ReliabilityMonitor (F3, F9)", first: 2026-11-15, last: 2026-11-16}
+  - {id: WP5, name: "Dashboard and first demo", first: 2026-11-15, last: 2026-11-16}
+  - {id: WP6, name: "Validation E1 and E2", first: 2026-11-16, last: 2026-11-16}
+  - {id: WP7, name: "Bridge and cloud tier", first: 2026-11-16, last: 2026-11-17}
+  - {id: WP8, name: "ActionPlanner (F10)", first: 2026-11-17, last: 2026-11-19}
+  - {id: WP9, name: "Decisions and recovery (F11)", first: 2026-11-23, last: 2026-11-24}
+  - {id: WP10, name: "Estimate accuracy (F4)", first: 2026-11-24, last: 2026-12-03}
+  - {id: WP11, name: "Passenger interval (F12)", first: 2026-12-03, last: 2026-12-03}
+  - {id: WP12, name: "Validation E3–E5 and final demo", first: 2026-12-03, last: 2026-12-05}
+  - {id: WP13, name: "Document material", first: 2026-11-23, last: 2026-12-08}
+  - {id: WP13b/c, name: "Corrections and project management", first: 2026-12-10, last: 2026-12-10}
