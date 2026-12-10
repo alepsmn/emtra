@@ -595,6 +595,7 @@ This annex holds the tables and figures that the chapters cite but do not need i
 
 :: move "Figure 16" => "Annex E"
 :: move "Table 40" => "Annex E"
+:: move "Table 41" => "Annex E"
 :: move "Table 42" => "Annex E"
 :: move "Table 43" => "Annex E"
 :: move "Figure 18" => "Annex E"
@@ -622,6 +623,10 @@ This annex holds the tables and figures that the chapters cite but do not need i
 | Demand surge | Multiplies the passengers arriving at one stop, for 20 min | ×2 | ×3 | ×5 |
 
 *Table H5-10. Faults of the simulator and what each severity means.*
+
+> WP13b, límite de 50 páginas: la tabla de componentes (41) y la de integración del segundo incremento (H5-1) pasan al anexo; en el cuerpo quedan el diagrama de componentes y el párrafo que resume la integración.
+
+:: move "Table H5-1" => "Annex E"
 
 :: move "Table 54" => "Annex E"
 :: move "Figure 19" => "Annex E"

@@ -54,7 +54,7 @@ Nuevos: `test_h5_headings_numbered_without_gaps`, `test_h5_section_refs_exist`, 
 
 ## No hecho / en rojo (con motivo)
 
-**`test_h5_pages_before_annex_a` en rojo: Annex A empieza en la página 55 de LibreOffice; el límite es 51.** Se aplicaron los pasos 1–3 de la regla y no cabe, así que se para (paso 4). Estimación Google Docs ≈ 54 × 0.94 ≈ 51 páginas antes de Annex A: en el límite o una por encima, no garantizado.
+Nada en rojo. En una primera pasada, con los pasos 1–3 de la regla aplicados, Annex A empezaba en la página 55 y el test de páginas estaba en rojo; se paró y se dejaron los candidatos de abajo. Milton decidió después ("con que no pierda sentido y quede lo esencial") mover dos tablas al anexo, y con eso Annex A empieza en la 51: 50 páginas antes, que es el límite.
 
 ### Páginas (LibreOffice 7.6.7)
 
@@ -64,11 +64,12 @@ Nuevos: `test_h5_headings_numbered_without_gaps`, `test_h5_section_refs_exist`, 
 | Formato de tablas + movimientos obligatorios (§2/§3), listas completas | 1–13 | 14–60 (47) | 61 | 60 | ≈ 56 |
 | + paso 1: acrónimos a Annex G | | | 58 | 57 | ≈ 54 |
 | + paso 2: listas del principio solo del cuerpo (Annex H) | | | 56 | 55 | ≈ 52 |
-| + pesos de columna por longitud media (final) | 1–8 | 9–54 (46) | **55** | **54** | **≈ 51** |
+| + pesos de columna por longitud media | 1–8 | 9–54 (46) | 55 | 54 | ≈ 51 |
+| + componentes (Table 41 H4) e integración del 2.º incremento (H5-1) a Annex E (final) | 1–8 | 9–50 (42) | **51** | **50** | **≈ 47** |
 
-Total del documento: 126 páginas. El índice y las listas se midieron con su contenido real (entradas reconstruidas desde los pies); los números de página los rellena Milton.
+Total del documento: 125 páginas. El índice y las listas se midieron con su contenido real (entradas reconstruidas desde los pies); los números de página los rellena Milton.
 
-### Candidatos para recortar (no aplicados: decide Milton)
+### Candidatos para recortar (medidos antes de decidir; aplicados: los dos primeros)
 
 Medidos de uno en uno moviendo el elemento al anexo correspondiente (números de tabla y figura del H4 o `H5-n` de `h5_sections.md`, como en las directivas), sobre el estado con Annex A en la 56 (antes del último ajuste de columnas, que ganó 1 página; los ahorros son aproximadamente aditivos, no exactos).
 
@@ -88,7 +89,7 @@ Medidos de uno en uno moviendo el elemento al anexo correspondiente (números de
 | Índice sin subsecciones de anexos | 55 | −1 |
 | Índice solo con títulos de anexo + H5-1 + componentes + KPIs | 49 | −7 |
 
-Con el último ajuste ya aplicado bastarían unas 4 páginas en LO (p. ej. H5-1 + componentes) para que el test pase sin depender del factor 0.94.
+Aplicados: H5-1 y la tabla de componentes (−4 juntos, medido). En el cuerpo quedan el diagrama de componentes (5.3) y los párrafos de 6.5 que explican cada mecanismo de integración; las dos tablas se citan con "(Annex E)". El resto de candidatos sigue disponible si Google Docs pagina peor de lo estimado.
 
 ## Supuestos y decisiones tomadas
 
@@ -110,7 +111,7 @@ uv run python scripts/build_h5_docx.py --force
 
 Tarda unos 10 s. Aceptación: `make accept WP=13`, unos 190 s; casi todo es el render de LibreOffice del test de páginas, que necesita Docker.
 
-Resultado: `make lint` en verde; `make test` 149 en verde; `make accept WP=13` 18 en verde y 1 en rojo (`test_h5_pages_before_annex_a`: 55 > 51).
+Resultado: `make lint` en verde; `make test` 149 en verde; `make accept WP=13` 19 en verde (Annex A en la página 51).
 
 ## Resultados medidos (tablas/figuras que sirven al documento)
 
