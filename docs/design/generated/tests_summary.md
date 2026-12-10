@@ -19,7 +19,7 @@ One row per work package. Green and red: result of the tests that need no Docker
 | WP10 | 4 | 3 | 0 | 1 | — |
 | WP11 | 10 | 9 | 0 | 1 | — |
 | WP12 | 5 | 3 | 0 | 2 | K1, K9, K10, K11, K15, K16 |
-| WP13 | 11 | 10 | 0 | 1 | — |
+| WP13 | 19 | 17 | 0 | 2 | — |
 
 ## Detail
 
@@ -186,3 +186,11 @@ One row per work package. Green and red: result of the tests that need no Docker
 | WP13 | `test_dashboard_sim_time_panel` | green | — |
 | WP13 | `test_annex_notes_first_reference_only` | green | — |
 | WP13 | `test_h5_docx_body_refs_name_their_annex` | green | — |
+| WP13 | `test_h5_headings_numbered_without_gaps` | green | — |
+| WP13 | `test_h5_section_refs_exist` | green | — |
+| WP13 | `test_h5_tables_fill_text_width_and_split_no_word` | green | — |
+| WP13 | `test_h5_figures_within_text_width` | green | — |
+| WP13 | `test_h5_captions_uniform_and_kept_with_their_item` | green | — |
+| WP13 | `test_h5_use_case_steps_are_numbered` | green | — |
+| WP13 | `test_h5_equations_have_no_overline` | green | — |
+| WP13 | `test_h5_pages_before_annex_a` | integration (make it) | — |

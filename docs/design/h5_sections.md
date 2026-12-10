@@ -20,6 +20,9 @@ Documento de trabajo del segundo incremento. El documento H5 = H4 entregado (`EM
 > - `:: insert-before "X"` / `:: insert-after "X"`: el párrafo que empieza por X, único. `:: append-to "título"`: al final de esa sección. `:: replace-section "título"`: sustituye título y cuerpo de esa sección.
 >
 > - `:: new-annex "Annex X. Título"`: anexo nuevo tras el último (texto opcional debajo). `:: move "Table N" => "Annex X"` / `:: move "Figure N" => "Annex X"`: la tabla o figura, con su pie, al final de ese anexo. `:: move-section "4.3. …" => "Annex X"`: la sección entera al final del anexo, renumerada (4.3 → X.n). `:: drop-page-breaks "título A" => "título B"`: quita los saltos de página manuales entre A y B salvo los que abren capítulo.
+> - `:: replace-math "X" => "Y"`: sustituye la secuencia de tokens X en todas las ecuaciones; `c_{s}` / `c^{s}` en Y dan subíndice / superíndice. `:: remove-paragraph "X"`: borra el único párrafo que empieza por X. `:: number-rows "cabecera"`: numera (1., 2., …) los párrafos de la segunda celda de cada fila cuya primera celda es "cabecera", con una lista por fila. `:: move-body "título" => "Annex X"`: lleva el cuerpo de una sección sin número (p. ej. Definitions and Acronyms) al final del anexo y quita su título. `:: annex-lists "Annex X"`: las listas de figuras y tablas del principio solo recogen el cuerpo; las de los anexos se escriben (estáticas) al final de ese anexo.
+> - Secciones nuevas: se escriben con un número que no exista en el H4 (p. ej. `3.12`); el builder les da su número final en orden de documento y remapea las referencias "Section x.y". Una referencia a una sección que no existe hace fallar el build.
+> - Paso general (sin directiva): tras aplicar las directivas, el builder ajusta todas las tablas al ancho de la caja de texto (sin sangría, columnas proporcionales, ninguna palabra partida; guion blando con `pyphen` si una palabra no cabe), unifica pies y espaciado, mantiene cada pie con su tabla o figura y reconstruye índice y listas a partir de los pies.
 >
 > El contenido de una directiva llega hasta la siguiente directiva o el siguiente `##`. Si una directiva no se puede aplicar sin interpretarla, el builder la lista y sale con código ≠ 0.
 
@@ -88,6 +91,129 @@ Documento de trabajo del segundo incremento. El documento H5 = H4 entregado (`EM
 :: replace "This milestone implements and measures the first increment (Sections 6 and 7); the second closes the loop at H5." => "H4 implemented and measured the first increment; this milestone closes the loop with the second (Sections 6 and 7)."
 :: replace "one action, hold, to be implemented in the second increment," => "one action, hold, implemented in the second increment,"
 :: replace "and why K9 will be read together with K5 and K6." => "and why K9 is read together with K5 and K6."
+
+**A.5 — Correcciones del profesor al H4 (WP13b).**
+
+> Numeración del profesor = H4 entregado; aquí, como en todo el fichero, los números de tabla, figura y sección son los del H4 (el builder los traduce). Cada corrección lleva su número del spec de WP13b.
+
+> (1) "predicted minute" → "arrival time".
+
+:: replace "sees a single predicted minute with no indication of how much to trust it" => "sees a single arrival time with no indication of how much to trust it"
+:: replace "sees a single predicted minute with no indication of how far to trust it" => "sees a single arrival time with no indication of how far to trust it"
+:: replace "A single predicted minute hides how reliable it is." => "A single arrival time hides how reliable it is; Table 21 compares the ways of attaching an uncertainty to it."
+:: remove-paragraph "Table 21 compares the ways of attaching an uncertainty to it."
+:: replace "and passengers receive a single minute." => "and passengers receive a single arrival time."
+:: replace "not only a single minute, so" => "not only a single arrival time, so"
+
+> (2) y (3) Negritas de 1: solo la etiqueta de "What EMTRA adds."; "informs" como los otros cuatro verbos.
+
+:: replace-paragraph-start "What EMTRA adds." => "**What EMTRA adds.** EMTRA is a decision-support system that keeps the reliability of each EMT bus line within a target range. It joins measurement, detection, decision and passenger information into a single loop:"
+:: replace-paragraph-start "It informs passengers" => "It **informs** passengers with a calibrated interval (“4 to 9 minutes, 9 times out of 10”) instead of a single arrival time."
+
+> (4) Etiqueta del operador entera en negrita ("Passenger:" ya lo está). (16) Por qué la ocupación no lleva intervalo, comprobado contra F12 (tabla 6: "load from F2"), UC02 (la carga se convierte en nivel de ocupación) y la fila de la tabla 52 (sin ocupación en el prototipo porque F2 es solo diseño).
+
+:: replace-paragraph-start "Operator (EMT control centre and staff):" => "**Operator (EMT control centre and staff):** acts on a whole line. Receives indicators, plans, alerts and ranked actions. The operator decides; the system never acts on the vehicles."
+:: replace "Receives an interval, an occupancy level and alternatives." => "Receives an interval, an occupancy level and alternatives. The occupancy is given as a level, without an interval: an interval is calibrated on the history of what was announced and what happened, as the arrival interval is on estimates and arrivals, and the loads would come from passenger counting (F2), which is designed but not implemented, so the prototype has no real counts to calibrate it with."
+
+> (5) Frase de entrada fundida con la referencia. Señaladas por el profesor: ODS (2.3), indicadores (3.3) y métodos de detección (3.6). Revisión del resto del cuerpo: 3.2, 3.5, 3.7, 3.8, 3.9 (arriba, con la 1), 5.6 y 5.8. Lista completa en el REPORT de WP13b.
+
+:: replace "each broken down into specific targets [11]." => "each broken down into specific targets [11]; Table 8 maps EMTRA’s contributions to them."
+:: remove-paragraph "Table 8 maps EMTRA’s contributions to specific SDG targets."
+:: replace "they consult the timetable and care about punctuality." => "they consult the timetable and care about punctuality; Table 11 compares the main indicators."
+:: remove-paragraph "Table 11 compares the main indicators."
+:: replace "so a fixed threshold on raw values produces false alerts." => "so a fixed threshold on raw values produces false alerts; Table 17 compares the detection methods."
+:: remove-paragraph "Table 17 compares the detection methods."
+:: replace "able to anticipate planned changes and mitigate failures." => "able to anticipate planned changes and mitigate failures; Table 10 summarises what each line of work provides and what it lacks."
+:: remove-paragraph "Table 10 summarises what each line of work provides and what it lacks."
+:: replace "stops for longer and ends up bunching with the bus behind it." => "stops for longer and ends up bunching with the bus behind it; Table 15 compares the ways of counting passengers."
+:: remove-paragraph "Table 15 compares the ways of counting passengers."
+:: replace "to predict public transport arrivals in event areas [7]." => "to predict public transport arrivals in event areas [7]; Table 18 compares the forecasting models and Table 19 the ways of explaining their forecasts."
+:: remove-paragraph "Table 18 compares the forecasting models."
+:: remove-paragraph "Table 19 compares the ways of explaining their forecasts."
+:: replace "so it is evaluated in simulation." => "so it is evaluated in simulation; Table 20 compares the simulation options."
+:: remove-paragraph "Table 20 compares the simulation options."
+:: replace "so any figure can be traced back to its source." => "so any figure can be traced back to its source; Table 46 gives the lifecycle of each type of data, from generation to deletion."
+:: remove-paragraph "Table 46 gives the data lifecycle"
+:: replace "and must return the ranked list within its time budget." => "and must return the ranked list within its time budget; Table 48 defines the simulation process."
+:: remove-paragraph "Table 48 defines the simulation process."
+
+> (7) Pie de la tabla 10 (tabla 33 de H5). La pregunta "what EMTRA adds?" del profesor junto a esa tabla queda abierta (REPORT de WP13b): no se cambia el título de 3.2 ni la tabla.
+
+:: replace "Comparison of existing public transport practices and the additional value provided by EMTRA." => "Comparison of existing public transport practices and what is missing."
+
+> (8) Barra de media (‾, que Google Docs pinta como un menos volado) fuera de las fórmulas de 3.3: H^sch es el intervalo programado medio, μ_d la media de las diferencias y W ya es una media. (9) N → n en el texto y en la OTP. (10) W_obs y W_sch definidas donde aparecen.
+
+:: replace-math "h‾" => "H"
+:: replace-math "−d‾" => "−μ_{d}"
+:: replace-math "W‾=" => "W="
+:: replace-math "W‾" => "W"
+:: replace-math "N" => "n"
+:: insert-before "A value of 0 means perfect spacing."
+
+Here H^{sch} is the mean scheduled headway of the band and μ_{d} the mean of the differences d_{i}.
+
+:: insert-before "Table 12 shows the TCQSM levels of service"
+
+W^{obs} is that mean wait computed with the observed headways, and W^{sch} computed with the scheduled ones, both at the same stop and in the same time band. Their difference, EWT, is the time that irregularity adds to the average wait of a passenger who arrives at random.
+
+> (11) Actor "Time" → "Timer".
+
+:: set-cell "30 s / 15 min / Daily / Retraining Timer" => "Timer"
+
+> (12) UC01 vuelve al cuerpo como 4.3 (su `move-section` del bloque E se ha quitado) con un párrafo que lo explica; el resto sigue en el Anexo D. La numeración de encabezados la rehace el builder: 4.14 y 4.15 pasan a 4.4 y 4.5.
+
+:: insert-after "4.3. Use Case 01"
+
+UC01 builds the record on which every other use case works: what was planned, what was announced and what happened. Every 30 s a timer starts a polling cycle. For each stop, the system requests the published estimates, stores the snapshot with its time and stop-set version, and derives the arrival of each bus that has passed the stop at the midpoint of the two snapshots, so its uncertainty is at most 15 s. A bus that disappears without passing has its estimates marked as never fulfilled. Once a day the system loads the timetable, and every few minutes the incidents, events and weather. UC03, UC04 and UC09 start from this record (Figure 2, Table 27).
+
+> (13) Pasos de todos los casos de uso con números ("1.", "2.", …): lista decimal propia en cada tabla, como las que ya tenían números (Google Docs conserva las listas numeradas de Word).
+
+:: number-rows "Steps"
+
+> (15) NFR02: qué detector y qué quiere decir "compiled", según la tabla de componentes (YOLOv8n compilado con TensorRT).
+
+:: replace "A small detector compiled for an embedded module (D8)." => "The person detector must be a small model (YOLOv8n) compiled with TensorRT, that is, optimised to run on the embedded computer of the bus (D8)."
+:: replace "force a small detector compiled for an embedded module." => "force the person detector to be a small model (YOLOv8n) compiled with TensorRT, that is, optimised to run on the embedded computer of the bus."
+
+> (17) Capacidad por línea (`config/corridors/c19.yaml`; en `sim/engine.py` nadie sube por encima de ella). (20) Las tres severidades (`config/sim/c19.yaml`, `faults`; `sim/faults.py`, `sim/engine.py`): tabla nueva en el Anexo E (bloque E). (21) Modelo de tiempo de parada (`config/sim/c19.yaml`, `dwell`); el término de la carga a bordo que cita 3.5 no está en el simulador.
+
+:: replace "demand surge) and three severities." => "demand surge) and three severities, low, medium and high, which set how large and how long each fault is (Table H5-10). Each bus has a fixed capacity per line, 80 passengers on lines 19 and C1 and 60 on line 170, and nobody boards a full bus: a passenger who does not fit waits for the next one."
+:: replace "Dwell time grows with the passengers who board, so" => "Dwell time at a stop is d = 8 s + 2.5 s × boardings + 1.5 s × alightings [40]; the effect of the load already on board (Section 3.5) is left out. So"
+
+> (18) "timeliness" es correcto en inglés, pero se reescribe sin la palabra en todas sus apariciones.
+
+:: replace "Each function runs in the tier its timeliness requires (Section 3.11)." => "Each function runs in the tier that matches how fast it must respond (Section 3.11)."
+:: replace "Edge–fog–cloud, placed by timeliness:" => "Edge–fog–cloud, placed by how fast each function must respond:"
+:: replace "The architecture is placed by timeliness." => "The architecture is placed by how fast each function must respond."
+:: replace "Timeliness and data-source independence are handled" => "Response time and data-source independence are handled"
+
+> (19) Fila "On time if 0 ≤ delay ≤ 5 min (§3.3)" de la tabla 52. El TCQSM [4] no respalda la ventana de 1 min antes a 5 min tarde: el propio 3.3 lo cita para 0–5 min y para que las salidas adelantadas no cuenten. Ninguna otra referencia citada la respalda, así que se queda solo la razón propia.
+
+:: replace "The derived arrival carries up to 15 s of uncertainty, and 1 min early to 5 min late is the most common on-time window in practice" => "The derived arrival carries up to 15 s of uncertainty, so a bus that is on time can be recorded slightly early"
+
+> (6) Estado del arte: 3.1–3.3 se quedan; tabla resumen nueva en el cuerpo (sección nueva, escrita 3.12 porque 3.4 es un número del H4; el builder la numera 3.4); 3.4–3.11 pasan enteras al Anexo F (bloque F). Las referencias "Section 3.x" las remapea el builder.
+
+:: replace-paragraph-start "Section 3.1 first reviews the enabling technologies" => "Section 3.1 reviews the enabling technologies on which the whole system rests, Section 3.2 the existing practice and Section 3.3 the reliability indicators, which define the variable that EMTRA controls. Every other function of the system was reviewed in the same way: first the options found in the literature and practice, compared by their strengths and limitations; then the option that EMTRA adopts, why, the baseline it is compared with and the metric used to evaluate it. Section 3.12 summarises those choices, and Annex F gives the full review."
+:: replace "Sections 3.2 to 3.11 compare the methods built on top of them" => "Sections 3.2, 3.3 and 3.12, with Annex F, compare the methods built on top of them"
+:: replace "Section 3 compares the available options and justifies the one adopted" => "Section 3 and Annex F compare the available options and justify the one adopted"
+:: insert-before "3.4. Accuracy of published arrival estimates"
+
+### 3.12. State of the art and EMTRA's choices
+
+For each remaining function, Table H5-11 gives what was compared, what EMTRA chose and why, the baseline it is compared with and the metric that evaluates it. Annex F gives each review in full, with its comparison tables (Sections 3.4 to 3.11).
+
+| Function | Compared | EMTRA's choice and why | Baseline | Metric |
+|---|---|---|---|---|
+| Accuracy of the published estimates (F4, Section 3.4) | MAE, RMSE, MAPE, median signed error and share within tolerance | MAE, median signed error, share within the MBTA tolerances and share never fulfilled, per line, segment, band and horizon: the signed error exposes the bias that the MAE hides, and EMTRA measures the operator's estimate instead of building another | None: the published estimate is what is measured | The four measures, per horizon band |
+| Passenger counting (F2, Section 3.5) | Manual counts, door sensors, smartcard validations, Wi-Fi or Bluetooth probes and cameras | Cameras with a small YOLO detector and ByteTrack on the bus: the only option that gives boardings and alightings per door with existing hardware | Manual counts | Counting accuracy per door |
+| Detection of a line out of range (F9, Section 3.6) | Fixed threshold, EWMA, CUSUM, Bayesian change-point detection and machine-learning anomaly detection | EWMA and CUSUM in parallel: cheap enough for the fog, set from a target time between false alerts, and an operator can see why they fired | Fixed threshold on the raw indicator | Detection delay and false alerts per line and week |
+| Impact of planned changes (F7, F5, Section 3.7) | Historical median, linear regression, gradient-boosted trees and neural networks; permutation importance, LIME and SHAP | Gradient-boosted models for segment running time and boardings, explained with SHAP: its shares are exact for trees and add up to the forecast deviation | Historical median | MAE on event days |
+| Corrective actions (F10, Section 3.8) | Analytical bunching models, corridor simulation, network traffic simulation and a surrogate model | A corridor discrete-event simulator in SimPy, run on demand from the current state: the smallest model that shows bunching on shared stops and allows paired replications | No action, on the same random numbers | Accumulated excess wait, recovery time and peak deviation |
+| Uncertainty for the passenger (F12, Section 3.9) | GTFS Realtime uncertainty field, probabilistic travel-time models, split conformal and adaptive conformal prediction | Split conformal prediction on the operator's own estimate: it needs no new predictor, only the pairs that F1 already records | A single interval for the whole network | Coverage and median width |
+| Alternatives for the passenger (F13, Section 3.10) | External journey planners, time-dependent Dijkstra and RAPTOR | RAPTOR on the GTFS feed with the forecast travel times: fast enough for interactive queries and fed with EMTRA's own forecasts | Waiting for the original line | Share of cases in which the alternative arrives earlier |
+| Architecture (Section 3.11) | Cloud only, edge and cloud, edge–fog–cloud; HTTP polling, CoAP, MQTT, AMQP and Kafka | Edge–fog–cloud, with MQTT from the buses and Kafka to the cloud: video stays on the bus and the real-time path works without the cloud | None: an architectural decision | None |
+
+*Table H5-11. State of the art and EMTRA's choices.*
 
 ---
 
@@ -418,7 +544,6 @@ The second increment adds eight KPIs (Table H5-7). They are measured on three mo
 
 This annex holds the detail of Chapter 4: one diagram and one table per use case, the sequence diagrams that connect them, and the tables of functional and non-functional requirements.
 
-:: move-section "4.3. Use Case 01" => "Annex D"
 :: move-section "4.4. Use Case 02" => "Annex D"
 :: move-section "4.5. Use Case 03" => "Annex D"
 :: move-section "4.6. Use Case 04" => "Annex D"
@@ -439,7 +564,7 @@ This annex holds the detail of Chapter 4: one diagram and one table per use case
 
 :: insert-before "4.14. Functional Requirements"
 
-Annex D details the ten use cases, each with its diagram and its table (Sections D.1 to D.10), and the four sequence diagrams that connect them (Section D.11).
+Annex D details the other nine use cases, each with its diagram and its table (Sections 4.4 to 4.12), and the four sequence diagrams that connect them (Section 4.13).
 
 :: new-annex "Annex E. Supporting tables and figures"
 
@@ -463,18 +588,6 @@ This annex holds the tables and figures that the chapters cite but do not need i
 :: move "Table 10" => "Annex E"
 :: move "Table 11" => "Annex E"
 :: move "Table 12" => "Annex E"
-:: move "Table 13" => "Annex E"
-:: move "Table 14" => "Annex E"
-:: move "Table 15" => "Annex E"
-:: move "Table 16" => "Annex E"
-:: move "Table 17" => "Annex E"
-:: move "Table 18" => "Annex E"
-:: move "Table 19" => "Annex E"
-:: move "Table 20" => "Annex E"
-:: move "Table 21" => "Annex E"
-:: move "Table 22" => "Annex E"
-:: move "Table 23" => "Annex E"
-:: move "Table 24" => "Annex E"
 
 :: append-to "Annex E. Supporting tables and figures"
 
@@ -498,6 +611,18 @@ This annex holds the tables and figures that the chapters cite but do not need i
 ### E.4. Prototype implementation (Chapter 6)
 
 :: move "Table 52" => "Annex E"
+:: append-to "Annex E. Supporting tables and figures"
+
+| Fault | What it does | Low | Medium | High |
+|---|---|---|---|---|
+| Slowdown | Multiplies the running times between the stops of one segment, for a period | ×1.3 for 15 min | ×1.6 for 30 min | ×2.2 for 45 min |
+| Blocked segment | Holds every bus at its last stop in the segment until the period ends | 10 min | 20 min | 30 min |
+| Breakdown | Stops one bus of a line at a stop (by default the first control point) | 10 min | 30 min | Rest of the day |
+| Dispatch delay | Delays one departure of a line by a fraction of its scheduled headway | 0.5 headway | 0.75 headway | 1 headway |
+| Demand surge | Multiplies the passengers arriving at one stop, for 20 min | ×2 | ×3 | ×5 |
+
+*Table H5-10. Faults of the simulator and what each severity means.*
+
 :: move "Table 54" => "Annex E"
 :: move "Figure 19" => "Annex E"
 :: move "Table H5-2" => "Annex E"
@@ -517,4 +642,53 @@ This annex holds the tables and figures that the chapters cite but do not need i
 :: move "Table H5-9" => "Annex E"
 :: move "Figure 24" => "Annex E"
 
+:: append-to "Annex B. Sequence Diagrams between Components"
+
+### B.5. Second increment: control loop and cloud outage
+
+These two sequences are generated from the topic contract of the prototype (Section 6.5): the control loop across the fog–cloud boundary, and the behaviour of the bridge and the Monitor while Kafka is down.
+
+:: move "Figure H5-1" => "Annex B"
+:: move "Figure H5-2" => "Annex B"
+
 :: drop-page-breaks "Introduction and executive summary" => "Annex A. Work Organization Chart"
+
+---
+
+## F. Estado del arte en detalle (WP13b)
+
+> Corrección (6) del profesor: el estado del arte se nombra en el cuerpo (introducción, 3.1–3.3 y la tabla resumen de A.5) y su desarrollo pasa a un anexo. Las secciones 3.4–3.11 van enteras, con su texto, sus tablas (que ya no pasan al Anexo E) y sus fórmulas. El builder las numera F.1–F.8 y remapea cada "Section 3.x".
+
+:: new-annex "Annex F. State of the art in detail"
+
+This annex gives the full review of the state of the art for each function of the system, summarised in Section 3.12: the options found, compared in a table by their strengths and limitations, and the option that EMTRA adopts.
+
+:: move-section "3.4. Accuracy of published arrival estimates" => "Annex F"
+:: move-section "3.5. Passenger Counting" => "Annex F"
+:: move-section "3.6. Detecting a line that has left its range" => "Annex F"
+:: move-section "3.7. Forecasting the impact of planned changes" => "Annex F"
+:: move-section "3.8. Corrective actions" => "Annex F"
+:: move-section "3.9. Uncertainty for the passenger" => "Annex F"
+:: move-section "3.10. Alternatives for the passenger" => "Annex F"
+:: move-section "3.11. Architecture and interoperability" => "Annex F"
+
+---
+
+## G. Límite de páginas (WP13b): acrónimos a un anexo
+
+> Regla nueva: 50 páginas para todo lo que va antes del Anexo A (portada, información, autores, índices, listas, acrónimos y capítulos 1–8). Primer recorte del orden del spec: la tabla de acrónimos (≈ 3 páginas) pasa a un anexo propio. Medidas en el REPORT de WP13b.
+
+:: new-annex "Annex G. Definitions and Acronyms"
+
+The acronyms and terms used in the document, with their definitions.
+
+:: move-body "Definitions and Acronyms" => "Annex G"
+
+> Segundo recorte: las listas de figuras y tablas del principio solo incluyen las del cuerpo; las de los anexos van, estáticas y enlazadas a su pie, en un anexo de listas al final.
+
+:: new-annex "Annex H. Lists of figures and tables of the annexes"
+
+The figures and tables of Annexes A to G, in the order in which they appear. Each entry links to its caption.
+
+:: annex-lists "Annex H"
+

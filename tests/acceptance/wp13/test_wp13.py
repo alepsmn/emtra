@@ -108,7 +108,8 @@ def test_h5_docx_is_clean(tmp_path):
     assert not [t for t in texts if re.search(r"H5-\d", t)], "a provisional H5-n remains"
     for kind in ("Table", "Figure"):
         caps = [int(m.group(1)) for p in doc.paragraphs
-                if (m := re.match(rf"{kind} (\d+)\. ", p.text))]
+                if p.style.name == f"EMTRA {kind} Caption"
+                and (m := re.match(rf"{kind} (\d+)\. ", p.text))]
         assert caps == list(range(1, len(caps) + 1)), (kind, caps)
         refs = {int(n) for t in texts for n in re.findall(rf"\b{kind}s? (\d+)\b", t)}
         assert refs <= set(caps), (kind, sorted(refs - set(caps)))
@@ -177,7 +178,8 @@ def test_h5_docx_body_refs_name_their_annex(tmp_path):
         if p.style.name == "Heading 1":
             m = re.match(r"Annex ([A-Z])\. ", p.text)
             annex = m[1] if m else None
-        if (m := re.match(r"(Table|Figure) (\d+)\. ", p.text)) and annex:
+        if (m := re.match(r"(Table|Figure) (\d+)\. ", p.text)) and annex \
+                and p.style.name.endswith("Caption"):
             annex_of[(m[1], m[2])] = annex
         elif annex is None:
             body.append(p.text)
@@ -191,3 +193,204 @@ def test_h5_docx_body_refs_name_their_annex(tmp_path):
                 if letter and f"Annex {letter}" not in t:
                     missing.append(f"{kind} {n}: {t[:60]}")
     assert not missing, missing
+
+
+# -- WP13b: teacher's corrections, table format and the 50-page rule ----------------------------
+@pytest.fixture(scope="module")
+def built(tmp_path_factory):  # noqa: ANN201
+    """The document built once for the WP13b checks, and the builder module."""
+    r, out = _build(tmp_path_factory.mktemp("h5"))
+    assert r.returncode == 0, r.stdout + r.stderr
+    return out, _builder_module()
+
+
+def _headings(doc) -> list[tuple[int, str, bool]]:  # noqa: ANN001
+    """(level, text, auto-numbered) of every non-empty heading, in order."""
+    out = []
+    for p in doc.paragraphs:
+        if p.style.name.startswith("Heading ") and p.text.strip():
+            auto = p._p.pPr is not None and p._p.pPr.numPr is not None
+            out.append((int(p.style.name.split()[1]), p.text.strip(), auto))
+    return out
+
+
+def test_h5_headings_numbered_without_gaps(built):
+    """Body and annexes: every numbered heading continues its chapter or annex (X.1, X.2, ...,
+    X.n.1, ...), with no gap, no repeated number and no skipped level."""
+    from docx import Document
+    doc = Document(str(built[0]))
+    where, chapters, last, problems = None, 0, [], []
+    for lvl, text, auto in _headings(doc):
+        if lvl == 1:
+            last = []
+            if m := re.match(r"Annex ([A-Z])\. ", text):
+                where = m[1]
+            elif auto or re.match(r"\d+\. ", text):
+                chapters += 1
+                where = str(chapters)
+                if (m := re.match(r"(\d+)\. ", text)) and int(m[1]) != chapters:
+                    problems.append(f"{text[:40]}: expected chapter {chapters}")
+            else:
+                where = None
+            continue
+        m = re.match(r"((?:\d+|[A-Z])(?:\.\d+)+)\.? ", text)
+        if not m:
+            continue
+        parts = m[1].split(".")
+        expect = (last + [0] * (lvl - 1))[:lvl - 1]
+        expect[-1] += 1
+        if where is None or parts != [where, *map(str, expect)]:
+            problems.append(f"{text[:50]}: expected {'.'.join([str(where), *map(str, expect)])}")
+        last = [int(x) for x in parts[1:]]
+    assert chapters == 9, chapters        # 1-8 and the references
+    assert not problems, problems
+
+
+def test_h5_section_refs_exist(built):
+    """Every "Section X.Y", "Sections X to Y", "§X.Y" and "Annex B.4" points to a heading of the
+    built document."""
+    from docx import Document
+    doc = Document(str(built[0]))
+    numbers = {m[1] for _l, t, _a in _headings(doc)
+               if (m := re.match(r"((?:\d+|[A-Z])(?:\.\d+)+)\.? ", t))}
+    texts = [p.text for p in doc.paragraphs if not p.style.name.startswith("Heading")]
+    texts += [c.text for t in doc.tables for row in t.rows for c in row.cells]
+    secref = built[1].SECREF
+    missing = [f"{n}: {t[:60]}" for t in texts for m in secref.finditer(t)
+               for n in re.findall(built[1].SECNUM, m[2]) if n not in numbers]
+    assert numbers and not missing, missing
+
+
+def test_h5_tables_fill_text_width_and_split_no_word(built):
+    """Every table: no indent, as wide as the text, columns that add up to it (grid and cells),
+    and no column narrower than its widest unbreakable word with its font and the cell
+    margins (soft hyphens are break points)."""
+    from docx import Document
+    from docx.oxml.ns import qn
+    out, mod = built
+    doc = Document(str(out))
+    b = mod.Builder.__new__(mod.Builder)       # only what Layout needs from a builder
+    b.doc, b.body = doc, doc.element.body
+    lay = mod.Layout(b)
+    problems = []
+    for tbl in doc.element.body.iter(qn("w:tbl")):
+        name = mod.ptext(tbl)[:30]
+        pr = tbl.find(qn("w:tblPr"))
+        ind = pr.find(qn("w:tblInd"))
+        if ind is None or ind.get(qn("w:w")) != "0":
+            problems.append(f"{name}: indent")
+        if float(pr.find(qn("w:tblW")).get(qn("w:w"))) != lay.text_width:
+            problems.append(f"{name}: width")
+        cols = [int(float(g.get(qn("w:w"))))
+                for g in tbl.find(qn("w:tblGrid")).findall(qn("w:gridCol"))]
+        if sum(cols) != lay.text_width:
+            problems.append(f"{name}: grid {sum(cols)}")
+        for tc, col, span in lay.grid(tbl):
+            width = sum(cols[col:col + span])
+            tcw = tc.find(f"{qn('w:tcPr')}/{qn('w:tcW')}")
+            if tcw is None or int(tcw.get(qn("w:w"))) != width:
+                problems.append(f"{name}: tcW of {mod.ptext(tc)[:20]!r}")
+            if lay.need(tc) > width + 1:
+                problems.append(f"{name}: {mod.ptext(tc)[:30]!r} needs {lay.need(tc):.0f}"
+                                f" of {width}")
+    assert lay.text_width == 9746
+    assert not problems, problems
+
+
+def test_h5_figures_within_text_width(built):
+    from docx import Document
+    from docx.oxml.ns import qn
+    doc = Document(str(built[0]))
+    limit = 9746 * 635
+    wide = [e.get("cx") for e in doc.element.body.iter(qn("wp:extent")) if int(e.get("cx")) > limit]
+    assert not wide, wide
+
+
+def test_h5_captions_uniform_and_kept_with_their_item(built):
+    """One caption format, right after its table or picture, and the table's last row (or the
+    picture) kept on the page of the caption."""
+    from docx import Document
+    from docx.oxml.ns import qn
+    doc = Document(str(built[0]))
+    problems = []
+    formats = set()
+    for p in doc.paragraphs:
+        if not p.style.name.endswith(" Caption") or not re.match(r"(Table|Figure) \d+\. ", p.text):
+            continue
+        ppr = p._p.pPr
+        sp, jc = ppr.find(qn("w:spacing")), ppr.find(qn("w:jc"))
+        formats.add((None if sp is None else (sp.get(qn("w:before")), sp.get(qn("w:after"))),
+                     None if jc is None else jc.get(qn("w:val"))))
+        prev = p._p.getprevious()
+        while prev is not None and prev.tag in (qn("w:bookmarkStart"), qn("w:bookmarkEnd")):
+            prev = prev.getprevious()
+        if p.text.startswith("Table"):
+            if prev is None or prev.tag != qn("w:tbl"):
+                problems.append(f"not after its table: {p.text[:40]}")
+                continue
+            last = prev.findall(qn("w:tr"))[-1]
+            if not all(x.get(qn("w:val")) == "1" for x in last.iter(qn("w:keepNext"))) \
+                    or last.find(".//" + qn("w:keepNext")) is None:
+                problems.append(f"last row not kept with caption: {p.text[:40]}")
+        elif prev is None or prev.find(".//" + qn("w:drawing")) is None \
+                or prev.find(f"{qn('w:pPr')}/{qn('w:keepNext')}") is None:
+            problems.append(f"picture not kept with caption: {p.text[:40]}")
+    assert len(formats) == 1, formats
+    assert not problems, problems
+
+
+def test_h5_use_case_steps_are_numbered(built):
+    """The steps of every use case are a decimal list ("1.", "2.", ...) of their own."""
+    from docx import Document
+    from docx.oxml.ns import qn
+    doc = Document(str(built[0]))
+    numbering = doc.part.numbering_part.element
+    fmt = {}
+    for n in numbering.findall(qn("w:num")):
+        aid = n.find(qn("w:abstractNumId")).get(qn("w:val"))
+        a = next(x for x in numbering.findall(qn("w:abstractNum"))
+                 if x.get(qn("w:abstractNumId")) == aid)
+        fmt[n.get(qn("w:numId"))] = a.find(qn("w:lvl")).find(qn("w:numFmt")).get(qn("w:val"))
+    ids = []
+    for t in doc.tables:
+        for row in t.rows:
+            if row.cells[0].text.strip() == "Steps":
+                ps = [p for p in row.cells[-1].paragraphs if p._p.pPr is not None
+                      and p._p.pPr.numPr is not None]
+                got = {p._p.pPr.numPr.numId.val for p in ps}
+                assert len(got) == 1 and fmt[str(got.pop())] == "decimal", row.cells[0].text
+                ids.append(ps[0]._p.pPr.numPr.numId.val)
+    assert len(ids) == 11 and len(set(ids)) == 11, ids      # UC00-UC10, one list each
+
+
+def test_h5_equations_have_no_overline(built):
+    """Google Docs draws the combining overline of the H4 means as a raised minus."""
+    from docx import Document
+    doc = Document(str(built[0]))
+    m = "{http://schemas.openxmlformats.org/officeDocument/2006/math}t"
+    assert not [t.text for t in doc.element.body.iter(m) if "‾" in (t.text or "")]
+
+
+def _annex_a_page(docx: Path, workdir: Path) -> int:
+    """Page on which Annex A starts in LibreOffice 7.6.7 (pinned container, no network)."""
+    import shutil
+    shutil.copy(docx, workdir / "h5.docx")
+    r = subprocess.run(["docker", "run", "--rm", "--network", "none", "-v", f"{workdir}:/w",
+                        "--entrypoint", "soffice", "linuxserver/libreoffice:7.6.7", "--headless",
+                        "--convert-to", "pdf", "--outdir", "/w", "/w/h5.docx"],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    from pypdf import PdfReader
+    pages = [p.extract_text() or "" for p in PdfReader(str(workdir / "h5.pdf")).pages]
+    hits = [i for i, t in enumerate(pages, 1)
+            if any(ln.strip() == "Annex A. Work Organization Chart" for ln in t.splitlines())]
+    return max(hits)             # the first hit is the entry of the table of contents
+
+
+@pytest.mark.integration      # LibreOffice runs in a container
+def test_h5_pages_before_annex_a(built, tmp_path):
+    """WP13b rule: at most 50 pages before Annex A (cover, document information, authors,
+    contents, lists, acronyms and Chapters 1-8). Measured in LibreOffice, Annex A must start
+    on page 51 at the latest; Google Docs paginates about 6 % shorter, a margin of about
+    3 pages."""
+    assert _annex_a_page(built[0], tmp_path) <= 51
