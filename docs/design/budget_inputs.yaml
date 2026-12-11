@@ -5,12 +5,12 @@
 # Column order of the Annex A work organization chart.
 members: [Milton Paredes, Mariano Saúca, Juan Izquierdo]
 
-# 1 person-month (PM) = 37.5 h/week x 4.33 weeks. A convention, declared as such; Milton confirms.
+# 1 person-month (PM) = 37.5 h/week x 4.33 weeks. A convention, declared as such; confirmed by Milton (2026-12-11).
 pm_hours: 162.5
 
 # Cost of one PM: assumption, not a measured figure. Gross salary of a junior data engineer in
 # Madrid of about 29,000 EUR/year, plus 31.5 % employer social security, divided by 12
-# (29,000 x 1.315 / 12 = 3,178, rounded to 3,200).
+# (29,000 x 1.315 / 12 = 3,178, rounded to 3,200). Confirmed by Milton (2026-12-11).
 cost_per_pm_eur: 3200
 
 # Travel and subsistence: all work and every presentation took place in Madrid.

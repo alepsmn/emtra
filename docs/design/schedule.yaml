@@ -2,9 +2,9 @@
 # annex (scripts/build_h5_docx.py, {{data:schedule}}).
 
 # Milestones. `date` is the delivery of the document; `source` says where the date comes from.
-# H1 has no date in any file of the project: it is not drawn until Milton gives it.
+# H1 has no date in any file of the project: it is not drawn (Milton, 2026-12-11: left as is).
 milestones:
-  - {id: H1, date: null, source: "not recorded in the repository (to be given by Milton)"}
+  - {id: H1, date: null, source: "not recorded in the repository"}
   - {id: H2, date: 2026-10-12, source: "Actual Delivery Date carried in the H3 base document (EMTRA_H3.docx)"}
   - {id: H3, date: 2026-10-30, source: "Document History, version 6"}
   - {id: H4, date: 2026-11-30, source: "PLAN.md (presentation 25-Nov, document 30-Nov)"}

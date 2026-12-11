@@ -168,7 +168,7 @@ Segunda pasada sobre el H5 tras la clase del 9-dic y los comentarios de David Lu
 | 2.5 | Introducción y resumen con resultados H5 | sí | Cap. 1, "Results." | mismo orden y cifras que 9.2 |
 | 2.5 | Conclusiones O1–O5 | sí | 9.2 | sustituye a la viñeta del primer incremento; K3, K5, K6 dichos como están |
 | 2.5 | Trabajo futuro | sí | 9.3 | ranking por tiempo total; tres niveles de automatización; short-turn, refuerzo, F2, F5, F7, F13 con su porqué; ocupación; otros usos del lazo |
-| 2.5 | Nota sobre IA | sí, **pendiente de aprobación del grupo** | Annex G.4; 8.1 la cita | solo lo que el repo respalda |
+| 2.5 | Nota sobre IA | sí, **pendiente de aprobación del grupo** | Annex G.4 (después de Annex A: no cuenta en las 50 páginas); 8.1 la cita | código por agentes desde specs y tests; lista de usos concretos que pidió Milton (revisión y formato del texto, tests unitarios, YAML de los contenedores, sustitutos de los brokers para probar sin el stack) más diagnóstico de fallos de integración y scripts de figuras y del documento |
 
 ### Pasos genéricos nuevos del builder (con test)
 
@@ -217,13 +217,13 @@ Las poblaciones no coinciden, así que no se suman exactamente; el retraso a bor
 
 Neto peor en 16/16. Cociente a bordo / ahorro: 2,5–17×. Ninguna referencia citada pondera espera frente a tiempo en vehículo, así que no se aplica factor. Se declara en 7.5 y la salvedad acompaña a cada frase que hablaba de ahorro: introducción (viñeta del ranking y resultados), 2.2 (definición de amortiguación), 7.4 (K9), UC05 (Annex D), 9.2 (O4) y 9.3 ("Rank by the total time of the passengers").
 
-## Horas del H5 y coste por PM (para que Milton lo revise)
+## Horas del H5 y coste por PM (confirmado por Milton el 11-dic)
 
 - **1 PM = 37,5 h/semana × 4,33 ≈ 162,5 h.** Convenio declarado como tal en 8.4.
 - **Horas H2–H4:** copiadas de Annex A del H4 entregado, tal cual.
 - **Horas H5 (128 h):** las fijadas por Milton, en `budget_inputs.yaml` con su descripción y reparto: implementación 40, validación 28, demo y vídeo 14, gestión 10, documento 24, presentación 12. Añadidas a Annex A con el mismo formato.
 - **Total:** 401,5 h ≈ 2,47 PM.
-- **Coste por PM: 3.200 €** (supuesto). Base: salario bruto de un data engineer junior en Madrid ≈ 29.000 €/año × 1,315 (Seguridad Social a cargo de la empresa) / 12 = 3.178 €, redondeado. Las dos cifras (salario y 31,5 %) no están tomadas de una fuente leída en esta pasada: confírmalas o cámbialas en el YAML.
+- **Coste por PM: 3.200 €** (supuesto). Base: salario bruto de un data engineer junior en Madrid ≈ 29.000 €/año × 1,315 (Seguridad Social a cargo de la empresa) / 12 = 3.178 €, redondeado. Las dos cifras (salario y 31,5 %) no están tomadas de una fuente leída en esta pasada; Milton acepta el supuesto, que el documento declara como tal.
 - **Viajes y dietas: 0 €** (Madrid). **Indirectos: 25 %** de los directos.
 - **Presupuesto:** personal 7.906 €, directos 7.906 €, indirectos 1.977 €, **total 9.883 €** (= directos × 1,25).
 
@@ -255,6 +255,13 @@ Para O5, [1] da ~2 min menos de espera con información en tiempo real, pero eso
 - R1 indisponibilidad de un miembro: incluido como riesgo; no hay registro de que ocurriera.
 
 Top 5 del cuerpo: R7, R9, R5, R14, R1.
+
+## Decisiones de Milton (11-dic)
+
+- Confirmados: 1 PM = 162,5 h, 3.200 €/PM, horas y reparto del H5, viajes 0 € e indirectos 25 %.
+- Fecha de H1: se queda sin fecha ("not recorded"). Fecha de H2: se queda el 12-oct.
+- Parámetros de impacto sin fuente: se quedan como símbolos.
+- Nota de IA: se queda la versión actual de G.4 (código por agentes y lista de usos); la revisa el grupo.
 
 ## No hecho / en rojo (con motivo)
 
