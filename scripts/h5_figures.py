@@ -5,12 +5,15 @@ runs; it never re-runs an experiment) and writes docs/design/figures/h5_*.png. T
 alert figure reads experiments/reports/recall_tradeoff.csv (python -m experiments.recall_tradeoff).
 E5 has no time series of the outbox or of Kafka arrivals in runs/e5/, so it has no figure.
 
-    uv run python -m scripts.h5_figures
+    uv run python -m scripts.h5_figures          (all figures)
+    uv run python -m scripts.h5_figures gantt    (only the Gantt chart, from schedule.yaml)
 """
 
 import json
 import re
+import sys
 from collections import Counter
+from datetime import date, timedelta
 from pathlib import Path
 
 import matplotlib
@@ -19,6 +22,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
+import yaml  # noqa: E402
 
 from experiments import kpis  # noqa: E402
 from experiments.report import KPI_CONFIG, load_kpi_config  # noqa: E402
@@ -358,7 +362,69 @@ def fig_recall_tradeoff(path: Path) -> None:
     plt.close(fig)
 
 
+# ---- Gantt chart: Annex A tasks by milestone, and the work packages from git ----------------
+# Annex A task -> row of the chart (tasks with the same purpose in several milestones share a row)
+GANTT_ROWS = [
+    ("Introduction and context", ("Introduction", "Contextualization")),
+    ("State of the art", ("SOTA",)),
+    ("Requirements and use cases", ("requirements", "Use cases")),
+    ("Design and diagrams", ("Sequence", "Class", "Architecture")),
+    ("Prototype implementation", ("Prototype",)),
+    ("Validation and KPIs", ("Validation",)),
+    ("Demonstration and video", ("Demonstration",)),
+    ("Project management", ("Project management",)),
+    ("Presentation", ("Presentation",)),
+    ("Final document and conclusions", ("Final document", "Conclusions")),
+]
+
+
+def fig_gantt(path: Path, schedule: Path = Path("docs/design/schedule.yaml"),
+              budget: Path = Path("docs/design/budget_inputs.yaml")) -> None:
+    s = yaml.safe_load(schedule.read_text(encoding="utf-8"))
+    b = yaml.safe_load(budget.read_text(encoding="utf-8"))
+    dated = [m for m in s["milestones"] if m["date"] is not None]
+    period, prev = {}, s["start"]
+    for m in dated:
+        period[m["id"]] = (prev, m["date"])
+        prev = m["date"] + timedelta(days=1)
+    bars: list[tuple[str, date, date, str]] = []
+    for label, keys in GANTT_ROWS:
+        for m in b["milestones"]:
+            hours = sum(t["hours"] for t in m["tasks"] if any(k in t["task"] for k in keys))
+            if hours and m["id"] in period:
+                a, z = period[m["id"]]
+                bars.append((label, a, z, f"{hours:g} h"))
+    wps = [(f"{w['id']} {w['name']}", w["first"], w["last"]) for w in s["work_packages"]]
+    rows = [label for label, _ in GANTT_ROWS] + [w[0] for w in wps]
+    fig, ax = plt.subplots(figsize=(7.2, 0.15 * len(rows) + 0.9))
+    y = {r: i for i, r in enumerate(rows)}
+    for label, a, z, txt in bars:
+        ax.barh(y[label], (z - a).days + 1, left=a, height=0.7, color=S1, edgecolor=SURFACE)
+        ax.text(a + (z - a) / 2, y[label], txt, ha="center", va="center", fontsize=6.5,
+                color=SURFACE)
+    for label, a, z in wps:
+        ax.barh(y[label], (z - a).days + 1, left=a, height=0.6, color=S2)
+    ax.axhline(len(GANTT_ROWS) - 0.5, color=AXIS, lw=0.8)
+    for m in dated:
+        ax.axvline(m["date"] + timedelta(days=1), color=INK2, lw=0.8, ls="--")
+        ax.text(m["date"] + timedelta(days=1), -0.9, m["id"], ha="center", va="bottom",
+                fontsize=8, color=INK)
+    ax.set_yticks(range(len(rows)), rows, fontsize=7)
+    ax.set_ylim(len(rows) - 0.5, -1.1)
+    ax.xaxis.set_major_locator(matplotlib.dates.WeekdayLocator(byweekday=0, interval=2))
+    ax.xaxis.set_major_formatter(matplotlib.dates.DateFormatter("%d %b"))
+    ax.tick_params(axis="x", labelsize=7)
+    ax.grid(axis="x", alpha=0.5)
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
+
+
 def main() -> None:
+    if sys.argv[1:] == ["gantt"]:
+        style()
+        fig_gantt(OUT / "h5_gantt.png")
+        return
     style()
     plt.rcParams.update({"axes.edgecolor": AXIS, "grid.color": GRID})
     OUT.mkdir(parents=True, exist_ok=True)
@@ -368,6 +434,7 @@ def main() -> None:
     fig_e3(OUT / "h5_e3.png")
     fig_f12(OUT / "h5_f12.png")
     fig_recall_tradeoff(OUT / "h5_recall_tradeoff.png")
+    fig_gantt(OUT / "h5_gantt.png")
     print("written to", OUT)
 
 

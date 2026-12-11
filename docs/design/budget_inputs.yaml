@@ -1,0 +1,75 @@
+# Inputs of the effort and budget tables of the H5 document (chapter "Project management" and
+# Annex A). scripts/build_h5_docx.py computes every one of those tables from this file
+# ({{data:...}} lines in h5_sections.md); nothing in them is typed by hand.
+
+# Column order of the Annex A work organization chart.
+members: [Milton Paredes, Mariano Saúca, Juan Izquierdo]
+
+# 1 person-month (PM) = 37.5 h/week x 4.33 weeks. A convention, declared as such; confirmed by Milton (2026-12-11).
+pm_hours: 162.5
+
+# Cost of one PM: assumption, not a measured figure. Gross salary of a junior data engineer in
+# Madrid of about 29,000 EUR/year, plus 31.5 % employer social security, divided by 12
+# (29,000 x 1.315 / 12 = 3,178, rounded to 3,200). Confirmed by Milton (2026-12-11).
+cost_per_pm_eur: 3200
+
+# Travel and subsistence: all work and every presentation took place in Madrid.
+travel_eur: 0
+
+# Indirect costs as a share of the direct costs (personnel + travel and subsistence).
+indirect_rate: 0.25
+
+# Hours per task and share of each member (same order as `members`, in %).
+# H2-H4: copied from Annex A of the delivered H4 as they are. H5: fixed by Milton.
+milestones:
+  - id: H2
+    tasks:
+      - {task: Introduction and Executive Summary, shares: [33.33, 33.33, 33.33], hours: 2}
+      - {task: Contextualization, shares: [30, 45, 25], hours: 13}
+      - {task: SOTA, shares: [45, 15, 40], hours: 15}
+      - {task: Conclusions and future work, shares: [33.33, 33.33, 33.33], hours: 2}
+      - {task: Presentation, shares: [15, 50, 35], hours: 9.5}
+      - {task: Final document, shares: [33.33, 33.33, 33.33], hours: 5}
+  - id: H3
+    tasks:
+      - {task: SOTA update, shares: [40, 20, 40], hours: 16}
+      - {task: Functional and non-functional requirements, shares: [15, 65, 20], hours: 13}
+      - {task: Use cases diagrams and figures, shares: [50, 25, 25], hours: 16}
+      - {task: Sequence diagrams, shares: [40, 20, 40], hours: 15}
+      - {task: Class diagrams, shares: [40, 10, 50], hours: 15}
+      - {task: Architecture and detailed design, shares: [30, 30, 40], hours: 12}
+      - {task: Presentation, shares: [30, 40, 30], hours: 12}
+      - {task: Conclusions and future work, shares: [30, 30, 40], hours: 8}
+  - id: H4
+    tasks:
+      - {task: Prototype implementation (increment 1), shares: [40, 20, 40], hours: 45}
+      - {task: Validation and KPIs, shares: [35, 30, 35], hours: 30}
+      - {task: Demonstration and video, shares: [35, 30, 35], hours: 13}
+      - {task: Presentation, shares: [45, 30, 25], hours: 12}
+      - {task: Final document, shares: [30, 35, 35], hours: 20}
+  - id: H5
+    tasks:
+      - task: Prototype implementation (increment 2)
+        shares: [40, 20, 40]
+        hours: 40
+        description: Cloud tier and bridge, ActionPlanner, decisions and recovery, passenger interval
+      - task: Validation and KPIs
+        shares: [35, 30, 35]
+        hours: 28
+        description: Experiments E3–E5, F4 and F12, recall trade-off, KPI report
+      - task: Demonstration and video
+        shares: [35, 30, 35]
+        hours: 14
+        description: Closed-loop demo script, dashboard clock, subtitled video
+      - task: Project management
+        shares: [30, 40, 30]
+        hours: 10
+        description: Methodology, Gantt chart, risk analysis, person-months and budget
+      - task: Final document
+        shares: [30, 35, 35]
+        hours: 24
+        description: Corrections of H4, chapters 6–8, annexes
+      - task: Presentation
+        shares: [30, 40, 30]
+        hours: 12
+        description: Slides and presentation of the second increment
