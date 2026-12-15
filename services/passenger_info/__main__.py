@@ -3,6 +3,7 @@
 import argparse
 import logging
 import threading
+from datetime import datetime
 
 import paho.mqtt.client as mqtt
 import psycopg
@@ -24,15 +25,38 @@ from services.passenger_info.core import PassengerState
 log = logging.getLogger("passenger_info")
 
 
+# The order defines the next bus: latest poll of the pair, then shortest wait.
+NEXT_BUSES = """
+    SELECT e.polled_at, e.time_left_s, e.direction_id, s.segment_id
+    FROM estimates e LEFT JOIN stops s USING (stop_id)
+    WHERE e.stop_id = %s AND e.line_id = %s
+    ORDER BY e.polled_at DESC, e.time_left_s, e.bus_id LIMIT %s
+"""
+AS_OF = "SELECT max(polled_at) FROM estimates"
+
+
 class FogStore:
     def estimate(self, stop_id: str, line_id: str):
         with connect() as db:
-            return db.execute("""
-                SELECT e.polled_at, e.time_left_s, e.direction_id, s.segment_id
-                FROM estimates e LEFT JOIN stops s USING (stop_id)
-                WHERE e.stop_id = %s AND e.line_id = %s
-                ORDER BY e.polled_at DESC, e.time_left_s, e.bus_id LIMIT 1
-            """, (stop_id, line_id)).fetchone()
+            return db.execute(NEXT_BUSES, (stop_id, line_id, 1)).fetchone()
+
+    def as_of(self) -> datetime | None:
+        with connect() as db:
+            return db.execute(AS_OF).fetchone()[0]
+
+    def board(self, stop_id: str) -> tuple[datetime | None, list[tuple]]:
+        """Event time and, per line of the stop, its timetable and two nearest estimates."""
+        with connect() as db:
+            pairs = db.execute("""
+                SELECT line_id, direction_id, array_agg(sched_arrival ORDER BY sched_arrival)
+                FROM schedule WHERE stop_id = %s
+                GROUP BY line_id, direction_id ORDER BY line_id, direction_id
+            """, (stop_id,)).fetchall()
+            lines = [(line, direction, sched,
+                      db.execute(NEXT_BUSES, (stop_id, line, 2)).fetchall())
+                     for line, direction, sched in pairs]
+            # read last, so that no estimate above is later than as_of
+            return db.execute(AS_OF).fetchone()[0], lines
 
     def stops(self) -> list[PassengerStop]:
         with connect() as db:
