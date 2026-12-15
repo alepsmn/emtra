@@ -1,0 +1,125 @@
+/* EMTRA passenger page. Palette and card style adapted from the passenger-page pull request. */
+:root {
+  color-scheme: light;
+  --bg: #f4f5f2; --card: #fff; --fg: #1b1f1d; --muted: #56605b; --line: #d5dad5;
+  --head: #0f6b4f; --accent: #0f6b4f; --accent-soft: #d6ebe2;
+  --track: #e6eae6; --band: #2f8a69;
+  --inside: #1d7a46; --inside-soft: #e6f4ea;
+  --warning: #8f5a00; --warning-soft: #fdf0d2;
+  --outside: #b3261e; --outside-soft: #fbe3e0;
+  --none: #66706b; --none-soft: #eceeeb;
+  --on-status: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #121513; --card: #1b201d; --fg: #e8ece9; --muted: #a5afaa; --line: #37403b;
+    --head: #173b2e; --accent: #5cc49a; --accent-soft: #24443a;
+    --track: #303833; --band: #4aa583;
+    --inside: #6fd393; --inside-soft: #1a2d21;
+    --warning: #f2c05c; --warning-soft: #362b14;
+    --outside: #ff8a80; --outside-soft: #43211e;
+    --none: #a5afaa; --none-soft: #232925;
+    --on-status: #121513;
+  }
+}
+* { box-sizing: border-box }
+body { margin: 0; background: var(--bg); color: var(--fg);
+       font: 18px/1.4 "Segoe UI", system-ui, -apple-system, sans-serif;
+       font-variant-numeric: tabular-nums }
+h1, h2, h3, p, ul { margin: 0; padding: 0 }
+
+header { display: flex; flex-wrap: wrap; gap: 4px 24px; align-items: center;
+         justify-content: space-between; padding: 12px 32px; background: var(--head); color: #fff }
+h1 { font-size: 26px; font-weight: 400 }
+h1 strong { letter-spacing: 2px; margin-right: 12px }
+.clock { font-size: 16px }
+.clock time { font-size: 30px; font-weight: 700; margin-left: 10px; vertical-align: -3px }
+
+main { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 24px;
+       align-items: start; max-width: 1920px; margin: auto; padding: 20px 32px }
+.plan, .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px }
+.plan { padding: 14px 18px }
+.plan h2 { font-size: 18px; font-weight: 600; margin-bottom: 8px }
+
+/* ---- schematic plan (SVG units) ---- */
+#plan { display: block; width: 100%; height: auto; max-height: calc(100vh - 196px) }
+#plan text { font-size: 20px; fill: var(--fg) }
+.seg { --c: var(--none); --soft: var(--none-soft) }
+.seg.inside, .key.inside, .pill.inside { --c: var(--inside); --soft: var(--inside-soft) }
+.seg.warning, .key.warning, .pill.warning { --c: var(--warning); --soft: var(--warning-soft) }
+.seg.outside, .key.outside, .pill.outside { --c: var(--outside); --soft: var(--outside-soft) }
+.seg .area { fill: var(--soft); stroke: var(--c); stroke-width: 1.5 }
+.seg.outside .area { stroke-width: 3 }
+.seg .track { stroke: var(--c); stroke-width: 12 }
+.seg.nodata .track { stroke-dasharray: 10 6 }
+#plan .seg-title { font-weight: 600 }
+.seg .state { fill: var(--c) }
+#plan .state-text { fill: var(--on-status); font-size: 18px; font-weight: 700; text-anchor: middle }
+.joint { stroke: var(--muted); stroke-width: 4 }
+.stop { cursor: pointer; outline: none }
+.stop .row { fill: transparent; stroke: transparent; stroke-width: 2.5 }
+.stop:hover .row { fill: var(--card); stroke: var(--line) }
+.stop:focus-visible .row { stroke: var(--fg) }
+.stop .dot { fill: var(--card); stroke: var(--fg); stroke-width: 3.5 }
+.stop[aria-pressed=true] .row { fill: var(--card); stroke: var(--accent) }
+.stop[aria-pressed=true] .dot { fill: var(--accent) }
+.stop[aria-pressed=true] .name { font-weight: 700 }
+#plan .code { font-weight: 700; font-size: 18px }
+.chip rect { fill: var(--chip) }
+#plan .chip text { fill: #fff; font-size: 15px; font-weight: 700; text-anchor: middle }
+.l0 { --chip: #4b4aa8 } .l1 { --chip: #8a2f6b } .l2 { --chip: #1c6472 } .l3 { --chip: #5c5347 }
+
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 10px; list-style: none;
+          font-size: 15px; color: var(--muted) }
+.key { --c: var(--none) }
+.key::before { content: ""; display: inline-block; width: 22px; height: 8px; margin-right: 7px;
+               vertical-align: 2px; background: var(--c) }
+.key.nodata::before { background: repeating-linear-gradient(90deg, var(--c) 0 6px, transparent 6px 8px) }
+
+/* ---- board ---- */
+.hint { padding: 48px 24px; text-align: center; color: var(--muted); font-size: 22px;
+        border: 2px dashed var(--line); border-radius: 14px }
+.stop-head { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; margin-bottom: 14px }
+.stop-head h2 { font-size: 32px; line-height: 1.2 }
+.stop-head .updated { margin-left: auto; color: var(--muted); font-size: 16px }
+.pill { --c: var(--none); padding: 3px 14px; border-radius: 99px; background: var(--c);
+        color: var(--on-status); font-size: 16px; font-weight: 700 }
+.card { padding: 14px 20px 16px; margin-bottom: 14px }
+.card-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center }
+.card-head h3 { font-size: 20px }
+.badge { min-width: 54px; padding: 4px 10px; border-radius: 8px; background: var(--chip); color: #fff;
+         font-size: 20px; font-weight: 700; text-align: center }
+.schedule { margin-left: auto; color: var(--muted); font-size: 17px }
+.schedule b { color: var(--fg) }
+.warn { margin-top: 10px; padding: 8px 14px; border-left: 6px solid var(--outside);
+        border-radius: 6px; background: var(--outside-soft); color: var(--outside); font-weight: 600 }
+.buses { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 40px;
+         margin-top: 12px }
+.order { color: var(--muted); font-size: 15px }
+.headline { font-size: 23px; line-height: 42px }
+.headline b { font-size: 32px; line-height: 1; white-space: nowrap }
+.buses > div + div .headline b { font-size: 26px }
+.detail { font-size: 18px }
+.empty { margin-top: 12px; color: var(--muted) }
+.scale { position: relative; height: 66px; margin-top: 8px; font-size: 15px; color: var(--muted) }
+.scale .bar { position: absolute; top: 20px; left: 0; right: 0; height: 14px; border-radius: 4px;
+              background: var(--track); overflow: hidden }
+.scale .band { position: absolute; top: 0; bottom: 0; background: var(--band) }
+.scale .tau { position: absolute; top: 16px; width: 2px; height: 22px; margin-left: -1px;
+              background: var(--fg) }
+.scale .tau-label { position: absolute; top: -5px; white-space: nowrap; color: var(--fg) }
+.scale .tick { position: absolute; top: 40px; white-space: nowrap }
+.foot { color: var(--muted); font-size: 14px }
+.error { color: var(--outside); font-size: 16px; font-weight: 600 }
+
+@media (max-width: 1200px) { .buses { grid-template-columns: minmax(0, 1fr) } }
+@media (max-width: 700px) {
+  main { grid-template-columns: minmax(0, 1fr); padding: 12px; gap: 14px }
+  header { padding: 10px 14px }
+  #plan { max-height: none }
+  .plan { padding: 10px }
+  .stop-head h2 { font-size: 25px }
+  .stop-head .updated, .schedule { margin-left: 0 }
+  .card { padding: 12px 14px }
+}

@@ -258,6 +258,30 @@ Unix de `valid_from`; ambos son nulos mientras se espera la primera calibración
 `low_confidence` es verdadero si el estado más reciente por tiempo de banda para línea,
 sentido y tramo de la parada es `outside`, cualquiera que sea el indicador. Sin estado o
 con `insufficient_data` es falso. HTTP 404 si falta una estimación para la pareja.
+
+`GET /board?stop_id=S04` reúne lo que enseña la página para una parada: todas sus líneas según
+`schedule`, ordenadas por identificador. Ejemplo con una línea y un autobús:
+
+```json
+{"as_of":"2026-11-16T07:00:30Z","stop_id":"S04","segment_id":1,"lines":[{"line_id":"19","direction_id":0,"hf":true,"headway_s":360,"next_scheduled":"2026-11-16T07:04:15Z","low_confidence":false,"buses":[{"tau_s":360,"polled_at":"2026-11-16T07:00:30Z","interval_s":[240,540],"confidence":0.9,"low_confidence":false,"calibration_version":1794837600}]}]}
+```
+
+`as_of` es el `max(polled_at)` de `estimates` (UTC): la hora del mundo, nula antes del primer
+sondeo. `buses` son los dos menores `time_left_s` del último sondeo de la pareja, cada uno con la
+forma de `/arrival`; el primero es el mismo que devuelve `/arrival`, y la lista está vacía sin
+estimaciones. `headway_s` es la separación entre los `sched_arrival` anterior y posterior a `as_of`
+en esa parada, línea y sentido; `hf` es `headway_s` ≤ `hf_max_headway_s` (§1); `next_scheduled` es el
+primer `sched_arrival` ≥ `as_of`. No se empareja autobús con viaje. HTTP 404 si la parada no existe.
+
+`GET /network` devuelve los tramos de §1 con su estado:
+
+```json
+{"as_of":"2026-11-16T07:47:30Z","segments":[{"segment_id":1,"stop_ids":["S01","S02","S03","S04","S05","S06"],"status":"outside"}]}
+```
+
+`status` es el peor entre los últimos `BandStatus` de las líneas del tramo, en el orden `outside` >
+`warning` > `inside` > `insufficient_data`, y nulo si no hay ninguno.
+
 CORS admite GET desde cualquier origen. Modelos de respuesta en `contracts/passenger.py`.
 
 El mensaje de §4 publica simultáneamente celdas (línea, horizonte, grupo), (línea,
