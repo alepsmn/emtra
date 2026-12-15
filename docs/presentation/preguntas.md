@@ -186,3 +186,9 @@ misma y no es una comparación homogénea, y lo decimos.
 Es la práctica del TCQSM y equilibra muestras frente a rapidez: con menos tiempo hay muy pocos
 intervalos por banda; ya juntando las paradas del tramo pedimos al menos seis [doc 6.4]. Bandas más
 cortas en líneas de alta frecuencia son el trabajo futuro para bajar el retraso de detección.
+
+### 28. En la página del pasajero salen en rojo los dos tramos. ¿No era solo el tramo 1? — Responde P3
+La única alerta abierta es la del tramo 1. El plano pinta otra cosa: el estado de la última banda cerrada
+de cada tramo, y en la de las 08:30 la línea 19 también estaba fuera de rango en el tramo 2, con un c_vh
+de 0,49. Una banda fuera de rango no abre por sí sola una alerta: la abren los detectores, que acumulan
+evidencia [`docs/plan/reports/PASSENGER-UI-REPORT.md`, decisión 1; doc 6.4].

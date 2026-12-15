@@ -18,9 +18,17 @@ directo. Este fichero es a la vez el plan de grabación (A) y lo que dice P3 (B)
 | 10:30 | Termina el mundo | `final.yaml` |
 
 Pasajero, S04 y línea 19 (`results.json`): antes del fallo, sondeo de las 07:00:30, intervalo 239–386 s,
-confianza normal, que la página muestra como «3 a 7 min, 9 de cada 10 veces»; durante la alerta,
-sondeo de las 08:47:30, intervalo 7–99 s, que la página muestra como «0 a 2 min, 9 de cada 10 veces …
-Fiabilidad baja en este tramo» (redondeo de `services/passenger_info/index.html`).
+sin aviso, que la página muestra como «Llega entre 07:04 y 07:07 · en 3–7 min · 9 de cada 10 veces»;
+durante la alerta, sondeo de las 08:47:30, intervalo 7–99 s, que la página muestra como «Llega entre
+08:47 y 08:50 · en 0–2 min · 9 de cada 10 veces», con la franja «Fiabilidad baja en este tramo»
+(redondeo de `services/passenger_info/static/passenger.js`). Así se ven las dos tomas:
+`capturas/pasajero_0700.png` y `capturas/pasajero_0847.png`.
+
+**La decisión puede salir a las 08:47:30 o a las 08:48:00.** Depende de en qué sondeo se pare el mundo
+(`PASSENGER-UI-REPORT.md`). Con 08:48:00 la recuperación son 720 s, doce minutos, como está escrito abajo.
+Con 08:47:30 son 750 s. Mira `decided_at` y `recovery_time_s` en `runs/demo-final/manual/results.json` después de
+grabar; si salen 08:47:30 y 750, cambia «ocho cuarenta y ocho» por «ocho cuarenta y siete y medio» y «doce
+minutos» por «doce minutos y medio» en la tabla B, y lo mismo en los subtítulos 14 y 16.
 
 Ranking que ve el operador (`docs/design/figures/h5_dashboard.png`, panel «Recomendación»): 1 · hold
 en S04, A 177 pax·min, D 0,181 (0,129 a 0,236); 2 · hold en S08, A 197, D 0,089 (0,060 a 0,116);
@@ -43,7 +51,8 @@ grabar y se escribe en los huecos ⟦…⟧ de la tabla B y del `.srt`.
      (rango 07:00–10:30; `var-alert` es el identificador determinista de la alerta de la semilla 32,
      el mismo que imprime el script).
    - **Pestaña 2, operador:** `http://127.0.0.1:8000/ui/alerts/7b89be67-52e9-564a-9e68-62dedf68b729`
-   - **Pestaña 3, pasajero:** `http://127.0.0.1:8001/`
+   - **Pestaña 3, pasajero:** `http://127.0.0.1:8001/`. No la enseñes entre las dos tomas: el plano
+     también se pone rojo de 07:17 a 07:32, antes del fallo, por la banda de arranque.
    Darán error hasta que el stack esté arriba: es normal.
 4. Un terminal visible con el repositorio y un cronómetro del móvil a la vista.
 
@@ -56,15 +65,15 @@ después arranca el mundo. A 60×, W = 1 s es 1 min simulado: **hora simulada = 
 |---|---|---|---|
 | — | — | Terminal | OBS graba. Lanza `DEMO_MANUAL=1 make demo-final`. Levanta el compose desde cero, carga referencia y calibración (1–2 min). |
 | 0 s | 07:00 | Terminal | Aparecen `Dashboard:` y `Decision:`. Arranca el cronómetro. |
-| 0–3 s | 07:00–07:03 | Pestaña 3, pasajero | Recarga (F5), elige `S04` y línea `19`, pulsa **Consultar llegada**. Deja el resultado 3 s. |
-| 3–6 s | 07:03–07:06 | Pestaña 1, Grafana | Recarga (F5). Ratón fuera. Esta imagen vacía es la del recorrido de paneles (se congela al montar). |
-| 6–55 s | 07:06–07:55 | Grafana | No toques nada. |
+| 0–5 s | 07:00–07:05 | Pestaña 3, pasajero | En cuanto salga `Decision:`, F5 y **clic en S04** en el plano. Si pone «esperando el primer sondeo», vuelve a pinchar S04: cada clic actualiza. Cuando la tarjeta de la línea 19 tenga hora, ratón quieto **3 s**. La página se actualiza sola cada 5 s (5 min simulados): pasa a Grafana antes de que cambie. |
+| 5–8 s | 07:05–07:08 | Pestaña 1, Grafana | Recarga (F5). Ratón fuera. Esta imagen vacía es la del recorrido de paneles (se congela al montar). |
+| 8–55 s | 07:08–07:55 | Grafana | No toques nada. |
 | 55 s | 07:55 | Grafana | Pasa el ratón por «Estado de la red» y pulsa `v` (vista de un panel). |
 | 75 s | 08:15 | Grafana | `Esc`; ratón sobre «Indicador en el tiempo», `v`. |
 | 105 s | 08:45 | Grafana | `Esc`; ratón sobre «Alertas abiertas», `v`. Aparece la fila de la línea 19. |
 | ~108 s | 08:47 | Grafana | El mundo se para (el reloj se queda en 08:47). `Esc`; ratón sobre «Recomendación de la alerta seleccionada», `v`. Si sale vacía, F5 una vez. |
 | pausa | 08:47 | Pestaña 2, operador | F5. Deja la tabla 20 s sin mover el ratón; luego desplaza a la derecha hasta «Retraso a bordo», «Pros» y «Contras» y deja 10 s. **Apunta el retraso a bordo de las tres filas.** |
-| pausa | 08:47 | Pestaña 3, pasajero | `S04`, `19`, **Consultar llegada**. Deja el resultado 5 s («Fiabilidad baja en este tramo»). |
+| pausa | 08:47 | Pestaña 3, pasajero | **No recargues ni elijas nada**: S04 sigue elegida y la página se pone al día sola. Espera a que el reloj marque 08:47 o 08:48 y el tramo 1 esté en rojo (5 s como mucho; si no, clic en S04). Deja la toma **6 s**: 3 con el ratón junto al tramo 1 y 3 junto al aviso de la línea 19. |
 | pausa | 08:47 → 08:48 | Pestaña 2, operador | Pulsa **Aplicar** en la fila 1. Sale `201 …` y los botones se desactivan. El mundo sigue. La pausa entera debe quedar por debajo de 300 s (si no, el mundo sigue solo y la decisión ya no cuenta como manual). |
 | +0–5 s | 08:48–08:53 | Pestaña 1, Grafana | `Esc` si estaba en vista de panel; ratón sobre «Línea temporal», `v`: decisión 08:48, hold. |
 | +5–45 s | 08:53–09:33 | Grafana | `Esc`; «Indicador en el tiempo», `v`: el c<sub>vh</sub> vuelve a la franja. |
@@ -84,7 +93,7 @@ después arranca el mundo. A 60×, W = 1 s es 1 min simulado: **hora simulada = 
 | 3:40–3:55 | 0:15 | Operador: clic en Aplicar | Tiempo real |
 | 3:55–4:15 | 0:20 | Línea temporal y después Indicador, 08:48–09:30 | Acelerado ×2 |
 | 4:15–4:35 | 0:20 | Línea temporal con «recovered» | Corta la espera |
-| 4:35–5:00 | 0:25 | Pasajero: consulta de las 07:0x, luego la de las 08:47 | Las dos tomas, en orden |
+| 4:35–5:00 | 0:25 | Pasajero: toma de las 07:0x (11 s) y toma de la pausa (14 s) | Congela cada toma. En la segunda, zoom al plano y luego a la tarjeta de la 19 |
 
 Subtítulos: importa `demo_en.srt` y ajusta los tiempos al montaje final. Fundido de 0,3 s entre tramos.
 Lleva el `.mp4` en un USB además de en la nube: el mapa necesita internet, el vídeo no.
@@ -111,11 +120,28 @@ Un panel cada vez. P3 dice la hora simulada en voz alta cada vez que cambia de t
 | 3:40 | 08:47 → 08:48 | Página del operador, botón Aplicar | El operador acepta la primera. La decisión queda registrada una sola vez, con la hora del fog: ocho cuarenta y ocho. El mundo sigue. |
 | 3:55 | 08:48 → 09:30 | **Línea temporal**, después **Indicador en el tiempo** | El mundo aplica la retención en S cero cuatro, a cinco autobuses. Nueve en punto, nueve y cuarto: el indicador vuelve a la franja. |
 | 4:15 | ~09:35 | **Línea temporal** | Y la nube lo verifica con datos observados: recuperada, con fecha de las nueve en punto, doce minutos después de la decisión. Doce minutos es justo lo que faltaba hasta el siguiente límite de banda: es el suelo de la medida. |
-| 4:35 | 07:0x y 08:47 | Página del pasajero, dos consultas | Y el pasajero en S cero cuatro. Antes del fallo: de tres a siete minutos, nueve de cada diez veces. Durante la alerta: de cero a dos minutos, y un aviso: fiabilidad baja en este tramo. El intervalo y el aviso salen del fog, sin la nube. |
+| 4:35 | 07:00 y 08:47 | Página del pasajero, S04, línea 19 | El pasajero pincha su parada, S cero cuatro. Antes del fallo, la diecinueve llega entre las siete y cuatro y las siete y siete, nueve de cada diez veces. Durante la alerta, el plano se pone rojo. Próximo autobús: de cero a dos minutos, con un aviso de fiabilidad baja en este tramo. El intervalo y el aviso salen del fog, sin la nube. |
 | 5:00 | — | Fin del vídeo | (Vuelve al deck, diapositiva 19.) |
 
-Si la consulta de antes del fallo se hace después de las 07:00:30, el intervalo puede no ser «3 a 7»:
-di lo que salga en el vídeo y corrígelo aquí y en el `.srt`.
+El reloj de la imagen congelada de Grafana (0:15) puede marcar de 07:05 a 07:08. Di la hora que se vea,
+y corrígela en el subtítulo 3.
+
+El intervalo de la primera toma del pasajero depende del sondeo que salga. Di el que se vea en el vídeo
+y corrígelo en el subtítulo 17:
+
+| Reloj de la página | Se lee | Minutos |
+|---|---|---|
+| **07:00:30** | **07:04 y 07:07** | 3–7 |
+| 07:01:00 | 07:03 y 07:07 | 2–6 |
+| 07:01:30 | 07:04 y 07:07 | 2–5 |
+| 07:02:00 | 07:04 y 07:06 | 2–4 |
+| 07:02:30 | 07:04 y 07:06 | 1–4 |
+| 07:03:00 | 07:03 y 07:06 | 0–3 |
+| 07:03:30 | 07:03 y 07:06 | 0–2 |
+| 07:04:00 | 07:04 y 07:06 | 0–2 |
+| 07:04:30 en adelante | ya es el autobús siguiente (07:11 y 07:16): repite la toma | 7–11 |
+
+En la pausa, «de cero a dos minutos» vale para los dos sondeos posibles, 08:47:30 y 08:48:00.
 
 ---
 
@@ -142,4 +168,4 @@ de grabar. Los huecos ⟦X⟧ se rellenan con el retraso a bordo que muestre la 
 
 | Bloque | Palabras | Tiempo de vídeo |
 |---|---:|---:|
-| Narración de P3 (16 tramos) | 544 | 5:00 (≈ 109 palabras por minuto, con pausas para mirar) |
+| Narración de P3 (15 tramos) | 556 | 5:00 (≈ 111 palabras por minuto, con pausas para mirar) |

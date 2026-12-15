@@ -84,4 +84,4 @@ Palabras contadas solo en las líneas que se leen (`>`). Ritmo: 130 palabras por
 | 20 · Next: rank by total passenger time | 93 | 0:43 | 0:45 (98 pal.) | −0:02 |
 | **Total** | **651** | **5:00** | **5:00 (650 pal.)** | **+0:00** |
 
-Más el vídeo de la demo: 5:00, con 544 palabras de narración (`guion_demo.md`, sección B). Total de P3: 5:00 hablado + 5:00 de vídeo = 10:00.
+Más el vídeo de la demo: 5:00, con 556 palabras de narración (`guion_demo.md`, sección B). Total de P3: 5:00 hablado + 5:00 de vídeo = 10:00.

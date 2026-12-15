@@ -11,7 +11,8 @@ su tiempo y la fuente de cada cifra.
 | `guion_P1.md`, `guion_P2.md`, `guion_P3.md` | Las palabras exactas de cada diapositiva, con tiempo, marca de paso, relevo y recuento |
 | `guion_demo.md` | Plan de grabación (A), narración en directo (B), cobertura (C) |
 | `demo_en.srt` | Subtítulos en inglés, tiempos aproximados del montaje |
-| `preguntas.md` | 27 preguntas con su respuesta, su fuente y quién responde |
+| `capturas/` | La página del pasajero en las dos tomas de la demo (07:00 y la pausa) |
+| `preguntas.md` | 28 preguntas con su respuesta, su fuente y quién responde |
 | `fig_hold_net_cost.py` → `fig_hold_net_cost.png` | Figura nueva de la diapositiva 16 (coste neto del hold), desde la tabla de WP13c §2.2. `uv run python docs/presentation/fig_hold_net_cost.py` |
 
 ## Tiempos
@@ -20,7 +21,7 @@ su tiempo y la fuente de cada cifra.
 |---|---|---|---:|---:|---:|
 | P1 | Introducción · Motivación y objetivos · Estado del arte (tecnologías habilitadoras) · ODS | 1–7 | 10:00 | 1 320 | 10:09 |
 | P2 | KPIs · Riesgos · Arquitectura · Diseño | 8–14 | 10:00 | 1 319 | 10:09 |
-| P3 | Validación (3:00) · Demo (5:00) · Conclusiones y trabajo futuro (2:00) | 15–20 + vídeo | 10:00 | 651 + 544 de vídeo | 5:00 + 5:00 |
+| P3 | Validación (3:00) · Demo (5:00) · Conclusiones y trabajo futuro (2:00) | 15–20 + vídeo | 10:00 | 651 + 556 de vídeo | 5:00 + 5:00 |
 | — | Preguntas | 21 | — | — | — |
 
 Línea de tiempo: P1 0:00–10:00 · P2 10:00–20:00 · P3 20:00–23:00 validación y transición · vídeo
@@ -60,7 +61,7 @@ fuentes en `guion_demo.md`.
 | K16 | 0 de 6 597 perdidos | `h5.md` |
 | Ranking de la demo | S04: A 177, D 0,181 [0,129–0,236]; S08: A 197, D 0,089; no acción: A 216; recuperación 28 min (1 650 s) | `docs/design/figures/h5_dashboard.png`; doc 7.5 |
 | Demo: tiempos | decisión 08:48, recuperada 09:00, 720 s, 5 pasos con hold | `runs/demo-final/results.json`; `WP-12-REPORT.md` |
-| Demo: pasajero | antes 239–386 s («3 a 7 min»); durante 7–99 s («0 a 2 min», fiabilidad baja) | `runs/demo-final/results.json`; `services/passenger_info/index.html` |
+| Demo: pasajero | antes 239–386 s («3 a 7 min»); durante 7–99 s («0 a 2 min», fiabilidad baja) | `runs/demo-final/results.json`; `services/passenger_info/static/passenger.js` |
 | Riesgos | 15, 10 ocurridos; top: R7, R9 (9), R5, R14, R1 (6) | doc 8.3, Tables 10–11 y 79 |
 | Presupuesto | 401,5 h, 2,47 PM, 1 PM = 162,5 h, 3 200 €/PM (supuesto), total 9 883 € | doc 8.4, Tables 12–13; WP13c |
 | Nivel de referencia | TCQSM B: c_vh ≤ 0,30, OTP ≥ 90 % | doc 2.1 y Table 35 |
