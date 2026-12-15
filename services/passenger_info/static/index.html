@@ -6,121 +6,183 @@
 <title>EMTRA Pasajero</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
 <style>
   :root {
-    --bg: #f4f5f2; --card: #ffffff; --fg: #1b1f1d; --muted: #66706b; --line: #dfe3df;
-    --accent: #0f6b4f; --accent-soft: #e2f0ea;
-    --ok: #1d7a46; --ok-soft: #e3f3e8; --late: #b3261e; --late-soft: #fbe7e5;
-    --early: #1f5fa8; --early-soft: #e3edf9; --warn: #8a5a00; --warn-soft: #fdf1d6;
-    --l19: #d63a2f; --lC1: #2a6fcf; --l170: #2f8f4e; --head: #0f6b4f; --on-accent: #ffffff;
+    --bg: #eef1ed; --card: #ffffff; --fg: #15201b; --muted: #637069; --faint: #8a948e;
+    --line: #e2e7e2; --line-soft: #eef2ee;
+    --accent: #0f6b4f; --accent-2: #138a65; --accent-soft: #e3f1ea; --on-accent: #ffffff;
+    --ok: #137a43; --ok-soft: #e4f4ea; --late: #b3261e; --late-soft: #fbe6e4;
+    --early: #1f5fa8; --early-soft: #e5edf8; --warn: #8a5a00; --warn-soft: #fcf0d4;
+    --l19: #d63a2f; --lC1: #2a6fcf; --l170: #2f8f4e;
+    --shadow: 0 1px 2px rgba(20,40,30,.05), 0 8px 24px -12px rgba(20,40,30,.18);
+    --shadow-sm: 0 1px 2px rgba(20,40,30,.06), 0 2px 8px -4px rgba(20,40,30,.12);
+    --head-g: linear-gradient(135deg, #0f6b4f 0%, #0c5a43 55%, #0a4e3a 100%);
     color-scheme: light;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #121513; --card: #1b201d; --fg: #e8ece9; --muted: #9aa49f; --line: #2c332f;
-      --accent: #5cc49a; --accent-soft: #1d3329;
-      --ok: #6fd393; --ok-soft: #1b3324; --late: #ff8a80; --late-soft: #3a1f1d;
-      --early: #8ab8ff; --early-soft: #1c2a3d; --warn: #f2c05c; --warn-soft: #362b14;
-      --head: #173b2e; --on-accent: #0d1f17;
+      --bg: #0e1210; --card: #171d19; --fg: #e8ece9; --muted: #96a09a; --faint: #6f7a74;
+      --line: #27302b; --line-soft: #1f2621;
+      --accent: #5cc49a; --accent-2: #6fd3a8; --accent-soft: #15291f; --on-accent: #09160f;
+      --ok: #6fd393; --ok-soft: #16301f; --late: #ff8a80; --late-soft: #371c1a;
+      --early: #8ab8ff; --early-soft: #182636; --warn: #f2c05c; --warn-soft: #302711;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 10px 28px -14px rgba(0,0,0,.6);
+      --shadow-sm: 0 1px 2px rgba(0,0,0,.3), 0 2px 10px -5px rgba(0,0,0,.5);
+      --head-g: linear-gradient(135deg, #123d2e 0%, #0f3527 55%, #0c2c21 100%);
       color-scheme: dark;
     }
   }
   * { box-sizing: border-box; }
   body {
     margin: 0; background: var(--bg); color: var(--fg);
-    font: 15px/1.45 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font: 15px/1.5 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
   }
   header {
-    background: var(--head); color: #fff;
-    padding: 14px max(16px, env(safe-area-inset-right)) 14px max(16px, env(safe-area-inset-left));
+    background: var(--head-g); color: #fff; box-shadow: var(--shadow-sm);
+    padding: 15px max(16px, env(safe-area-inset-right)) 15px max(16px, env(safe-area-inset-left));
   }
-  .bar { max-width: 1100px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 6px 16px;
-         align-items: baseline; justify-content: space-between; }
-  header h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: .2px; }
-  header h1 span { font-weight: 500; opacity: .8; }
-  .clock { font: 500 13px "JetBrains Mono", ui-monospace, monospace; opacity: .9; }
+  .bar { max-width: 1120px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 8px 16px;
+         align-items: center; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 11px; }
+  .brand .logo { width: 34px; height: 34px; flex: none; display: grid; place-items: center;
+                 background: rgba(255,255,255,.16); border-radius: 9px; }
+  .brand .logo svg { width: 20px; height: 20px; display: block; }
+  .brand h1 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: .3px; line-height: 1.05; }
+  .brand p { margin: 1px 0 0; font-size: 12px; font-weight: 500; opacity: .82; }
+  .clock { display: inline-flex; align-items: center; gap: 7px; background: rgba(255,255,255,.14);
+           border: 1px solid rgba(255,255,255,.18); border-radius: 99px; padding: 6px 12px;
+           font: 500 12.5px "JetBrains Mono", ui-monospace, monospace; }
+  .clock .dot { width: 7px; height: 7px; border-radius: 50%; background: #7ff0b6;
+                box-shadow: 0 0 0 0 rgba(127,240,182,.7); animation: live 2s ease-out infinite; }
+  @keyframes live { 0% { box-shadow: 0 0 0 0 rgba(127,240,182,.6); } 70%,100% { box-shadow: 0 0 0 7px rgba(127,240,182,0); } }
   main {
-    max-width: 1100px; margin: 0 auto; display: grid; gap: 16px;
-    padding: 16px max(16px, env(safe-area-inset-right)) 32px max(16px, env(safe-area-inset-left));
+    max-width: 1120px; margin: 0 auto; display: grid; gap: 16px;
+    padding: 18px max(16px, env(safe-area-inset-right)) 32px max(16px, env(safe-area-inset-left));
   }
-  @media (min-width: 900px) { main { grid-template-columns: 420px 1fr; align-items: start; } }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
-          padding: 16px; min-width: 0; }
+  @media (min-width: 920px) { main { grid-template-columns: 430px 1fr; align-items: start; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+          padding: 18px; min-width: 0; box-shadow: var(--shadow); }
+
+  .lbl { display: block; font-size: 11px; font-weight: 700; letter-spacing: .7px;
+         text-transform: uppercase; color: var(--faint); margin-bottom: 8px; }
   form { display: flex; gap: 8px; }
-  label.lbl { display: block; font-size: 12px; font-weight: 600; letter-spacing: .6px;
-              text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
-  input, select, button {
-    font: inherit; border-radius: 10px; border: 1px solid var(--line); background: var(--bg);
-    color: var(--fg); padding: 10px 12px; min-width: 0;
-  }
-  input { width: 90px; font-family: "JetBrains Mono", ui-monospace, monospace; font-weight: 700; }
+  input, select, button { font: inherit; border-radius: 11px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--fg); padding: 11px 12px; min-width: 0; transition: border-color .15s, box-shadow .15s; }
+  input { width: 84px; font-family: "JetBrains Mono", ui-monospace, monospace; font-weight: 700; text-align: center; }
   select { flex: 1; }
-  button { background: var(--accent); color: var(--on-accent); border-color: transparent; font-weight: 600;
-           cursor: pointer; }
-  .stop-head { margin: 18px 0 4px; display: flex; align-items: baseline; gap: 10px; }
-  .stop-head h2 { margin: 0; font-size: 20px; text-wrap: balance; }
-  .code { font: 700 13px "JetBrains Mono", ui-monospace, monospace; color: var(--muted); }
-  .sub { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
-  .line { border-top: 1px solid var(--line); padding: 14px 0 12px; }
-  .line-top { display: flex; align-items: center; gap: 12px; }
-  .badge { min-width: 46px; height: 32px; padding: 0 8px; border-radius: 8px; color: #fff;
-           display: inline-flex; align-items: center; justify-content: center;
-           font: 700 15px "JetBrains Mono", ui-monospace, monospace; }
-  .eta { margin-left: auto; text-align: right; }
-  .eta b { font-size: 28px; line-height: 1; font-variant-numeric: tabular-nums; }
-  .eta small { font-size: 13px; color: var(--muted); margin-left: 3px; }
-  .rows { margin-top: 10px; display: grid; gap: 6px; }
-  .row { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: 13.5px; }
-  .row .when { font-variant-numeric: tabular-nums; }
-  .pill { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 99px; }
+  input:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  button { background: var(--accent); color: var(--on-accent); border-color: transparent; font-weight: 700;
+           cursor: pointer; padding-inline: 18px; }
+  button:hover { background: var(--accent-2); }
+  .err { color: var(--late); background: var(--late-soft); font-size: 13px; margin-top: 10px;
+         padding: 9px 11px; border-radius: 10px; }
+
+  .stop-head { margin: 20px 0 2px; display: flex; align-items: flex-start; gap: 10px; justify-content: space-between; }
+  .stop-head h2 { margin: 0; font-size: 21px; font-weight: 800; text-wrap: balance; letter-spacing: -.2px; }
+  .code { flex: none; font: 700 12px "JetBrains Mono", ui-monospace, monospace; color: var(--muted);
+          background: var(--line-soft); border: 1px solid var(--line); border-radius: 7px; padding: 4px 8px; }
+  .sub { color: var(--muted); font-size: 13px; margin: 4px 0 6px; }
+
+  .line { position: relative; border-top: 1px solid var(--line); padding: 15px 0 14px 12px; }
+  .line::before { content: ""; position: absolute; left: 0; top: 15px; bottom: 14px; width: 4px;
+                  border-radius: 4px; background: var(--lc, var(--accent)); }
+  .line-top { display: flex; align-items: center; gap: 11px; }
+  .badge { min-width: 44px; height: 30px; padding: 0 9px; border-radius: 8px; color: #fff;
+           display: inline-flex; align-items: center; justify-content: center; flex: none;
+           font: 700 15px "JetBrains Mono", ui-monospace, monospace; box-shadow: var(--shadow-sm); }
+  .line-name { font-size: 13px; font-weight: 600; color: var(--muted); }
+  .eta { margin-left: auto; text-align: right; line-height: 1; white-space: nowrap; }
+  .eta b { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -1px; }
+  .eta small { font-size: 12px; color: var(--muted); margin-left: 3px; font-weight: 600; }
+  .eta-now b { color: var(--ok); font-size: 19px; letter-spacing: 0; }
+  .eta-none b { color: var(--faint); font-weight: 700; }
+
+  .rows { margin-top: 11px; display: grid; gap: 7px; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px 9px; align-items: center; font-size: 13.5px; }
+  .tag { font: 700 10.5px Inter, sans-serif; letter-spacing: .4px; text-transform: uppercase;
+         color: var(--accent); background: var(--accent-soft); border-radius: 6px; padding: 3px 7px; }
+  .when, .prog { font-variant-numeric: tabular-nums; }
+  .when b { font-family: "JetBrains Mono", ui-monospace, monospace; }
+  .prog { color: var(--muted); }
+  .prog b { font-family: "JetBrains Mono", ui-monospace, monospace; font-weight: 700; color: var(--fg); }
+  .pill { font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 99px; margin-left: auto; }
   .on_time { background: var(--ok-soft); color: var(--ok); }
   .late { background: var(--late-soft); color: var(--late); }
   .early { background: var(--early-soft); color: var(--early); }
-  .none { background: var(--bg); color: var(--muted); }
-  .warn { margin-top: 10px; background: var(--warn-soft); color: var(--warn); font-size: 13px;
-          padding: 8px 10px; border-radius: 8px; }
-  .sched { margin-top: 8px; font-size: 12.5px; color: var(--muted); }
-  .sched span { font-family: "JetBrains Mono", ui-monospace, monospace; color: var(--fg); }
-  .empty { color: var(--muted); font-size: 14px; padding: 6px 0; }
-  .foot { font-size: 12px; color: var(--muted); margin-top: 14px; border-top: 1px solid var(--line);
-          padding-top: 10px; }
-  #map { height: 62vh; min-height: 340px; border-radius: 10px; }
-  .map-card { padding: 10px; }
-  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12.5px; color: var(--muted);
-            padding: 8px 6px 2px; }
-  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%;
-              margin-right: 5px; vertical-align: -1px; }
-  .busmark { width: 30px; height: 20px; border-radius: 6px; color: #fff; border: 2px solid #fff;
-             font: 700 11px/16px "JetBrains Mono", ui-monospace, monospace; text-align: center;
-             box-shadow: 0 1px 4px rgba(0,0,0,.35); }
-  .err { color: var(--late); font-size: 13px; margin-top: 8px; }
-  .stopmark { width: 24px; height: 24px; border-radius: 50%; background: #fff; color: #1b1f1d;
-              border: 2.5px solid #1b1f1d; box-shadow: 0 1px 4px rgba(0,0,0,.4); cursor: pointer;
-              font: 700 11px/19px "JetBrains Mono", ui-monospace, monospace; text-align: center; }
-  .stopmark:hover { transform: scale(1.15); }
+  .none { background: var(--line-soft); color: var(--muted); }
+  .nobus { font-size: 13px; color: var(--muted); margin-top: 10px; }
+  .nobus b { font-family: "JetBrains Mono", ui-monospace, monospace; color: var(--fg); font-weight: 700; }
+  .warn { margin-top: 11px; background: var(--warn-soft); color: var(--warn); font-size: 12.5px;
+          padding: 9px 11px; border-radius: 10px; display: flex; gap: 8px; }
+  .warn svg { width: 15px; height: 15px; flex: none; margin-top: 1px; }
+
+  .sched { margin-top: 11px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; }
+  .sched-lbl { color: var(--faint); font-weight: 600; text-transform: uppercase; letter-spacing: .4px; font-size: 10.5px; }
+  .chip { font: 600 12px "JetBrains Mono", ui-monospace, monospace; color: var(--fg);
+          background: var(--line-soft); border: 1px solid var(--line); border-radius: 6px; padding: 2px 7px; }
+
+  .empty { color: var(--muted); font-size: 14px; padding: 10px 0; }
+  .foot { font-size: 12px; color: var(--muted); margin-top: 16px; border-top: 1px solid var(--line);
+          padding-top: 12px; line-height: 1.6; }
+  .foot b { color: var(--fg); font-weight: 700; }
+  .src { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; }
+  .src .d { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; }
+
+  .map-card { padding: 12px; }
+  .map-head { display: flex; align-items: center; gap: 8px; padding: 2px 4px 11px; }
+  .map-head h2 { margin: 0; font-size: 15px; font-weight: 700; }
+  .map-head .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent);
+                   box-shadow: 0 0 0 0 var(--accent-soft); animation: live 2s ease-out infinite; }
+  #map { height: 64vh; min-height: 360px; border-radius: 12px; z-index: 0; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 12px; color: var(--muted);
+            padding: 11px 6px 3px; align-items: center; }
+  .legend .it { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; }
+
+  .busmark { width: 32px; height: 21px; border-radius: 7px; color: #fff; border: 2px solid #fff;
+             font: 700 11px/17px "JetBrains Mono", ui-monospace, monospace; text-align: center;
+             box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+  .stopmark { width: 24px; height: 24px; border-radius: 50%; background: #fff; color: #15201b;
+              border: 2.5px solid #15201b; box-shadow: 0 1px 4px rgba(0,0,0,.45); cursor: pointer;
+              font: 700 11px/19px "JetBrains Mono", ui-monospace, monospace; text-align: center;
+              transition: transform .12s; }
+  .stopmark:hover { transform: scale(1.18); }
   .stopsel { position: relative; width: 180px; height: 84px; pointer-events: none; }
   .stopsel .pin { position: absolute; left: 68px; top: 0; width: 44px; height: 44px;
-                  background: var(--head); border: 3px solid #fff; border-radius: 50% 50% 50% 0;
-                  transform: rotate(-45deg); box-shadow: 0 3px 10px rgba(0,0,0,.45); }
+                  background: var(--accent); border: 3px solid #fff; border-radius: 50% 50% 50% 0;
+                  transform: rotate(-45deg); box-shadow: 0 3px 11px rgba(0,0,0,.5); }
   .stopsel .pin span { display: block; transform: rotate(45deg); color: #fff; text-align: center;
                        font: 700 16px/38px "JetBrains Mono", ui-monospace, monospace; }
   .stopsel .ring { position: absolute; left: 70px; top: 33px; width: 40px; height: 40px;
-                   border-radius: 50%; border: 3px solid var(--head);
-                   animation: pulse 1.8s ease-out infinite; }
+                   border-radius: 50%; border: 3px solid var(--accent); animation: pulse 1.8s ease-out infinite; }
   .stopsel .name { position: absolute; left: 0; right: 0; top: 62px; text-align: center; }
-  .stopsel .name b { display: inline-block; background: var(--head); color: #fff;
-                     font: 600 12px/1 Inter, system-ui, sans-serif; padding: 5px 8px;
-                     border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,.35); white-space: nowrap; }
+  .stopsel .name b { display: inline-block; background: var(--accent); color: #fff;
+                     font: 700 12px/1 Inter, system-ui, sans-serif; padding: 6px 9px;
+                     border-radius: 7px; box-shadow: 0 2px 7px rgba(0,0,0,.4); white-space: nowrap; }
   @keyframes pulse { from { transform: scale(.4); opacity: .9; } to { transform: scale(1.6); opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .stopsel .ring { animation: none; opacity: .5; } }
+  @media (prefers-reduced-motion: reduce) { .stopsel .ring, .clock .dot, .map-head .dot { animation: none; } }
+  .leaflet-popup-content { font: 13px/1.4 Inter, sans-serif; }
 </style>
 </head>
 <body>
 <header>
   <div class="bar">
-    <h1>EMTRA <span>· Próximo autobús</span></h1>
-    <div class="clock" id="clock">—</div>
+    <div class="brand">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="3" width="16" height="14" rx="2.5"/><path d="M4 10h16"/>
+          <circle cx="8" cy="20" r="1.3"/><circle cx="16" cy="20" r="1.3"/><path d="M6 17v2M18 17v2"/>
+        </svg>
+      </span>
+      <div>
+        <h1>EMTRA</h1>
+        <p>Información al viajero</p>
+      </div>
+    </div>
+    <div class="clock" id="clock"><span class="dot"></span><span id="clocktxt">—</span></div>
   </div>
 </header>
 <main>
@@ -135,11 +197,12 @@
     <div id="board"><p class="empty" style="margin-top:16px">Escribe el número de la parada o elígela en la lista.</p></div>
     <div class="foot">
       Tiempo <b>estimado</b>: lo que indica el sistema ahora. Tiempo <b>programado</b>: el del horario de la línea.
-      Ocupación del autobús: no disponible.<br>
-      <span id="srcnote"></span>
+      Ocupación del autobús: no disponible.
+      <span class="src"><span class="d"></span><span id="srcnote"></span></span>
     </div>
   </section>
   <section class="card map-card">
+    <div class="map-head"><span class="dot"></span><h2>Autobuses en tiempo real</h2></div>
     <div id="map" role="img" aria-label="Mapa con la posición estimada de los autobuses"></div>
     <div class="legend" id="legend"></div>
   </section>
@@ -171,31 +234,37 @@ function minutesText(m) { return m < 1 ? ["Llegando", ""] : [Math.floor(m), "min
 function renderBoard(d) {
   const s = stopsById[d.stop_id];
   let html = `<div class="stop-head"><h2>${esc(s.name)}</h2><span class="code">${d.stop_id}</span></div>
-    <p class="sub">Tramo ${d.segment_id} · líneas ${s.lines.join(", ")}</p>`;
+    <p class="sub">Tramo ${d.segment_id} · líneas ${s.lines.join(" · ")}</p>`;
   for (const ln of d.lines) {
     const first = ln.buses[0];
-    let eta = `<span class="empty">Ningún autobús en ruta${ln.next_scheduled.length ? ` · programado ${hhmm(ln.next_scheduled[0])}` : ""}</span>`;
+    let eta, nobus = "";
     if (first) {
       const [n, u] = minutesText(first.minutes);
-      eta = `<b>${n}</b><small>${u}</small>`;
+      eta = u ? `<span class="eta"><b>${n}</b><small>${u}</small></span>`
+              : `<span class="eta eta-now"><b>${n}</b></span>`;
+    } else {
+      eta = `<span class="eta eta-none"><b>—</b></span>`;
+      nobus = `<div class="nobus">Ningún autobús en ruta${ln.next_scheduled.length ? ` · próximo programado <b>${hhmm(ln.next_scheduled[0])}</b>` : ""}</div>`;
     }
     const rows = ln.buses.map((b, i) => {
       const [cls, txt] = delayText(b);
-      const sched = b.sched_arrival ? `programado ${hhmm(b.sched_arrival)}` : "";
-      return `<div class="row"><span class="when">${i === 0 ? "Este" : "Siguiente"}: estimado <b>${hhmm(b.eta)}</b>${sched ? " · " + sched : ""}</span>
+      const sched = b.sched_arrival ? `<span class="prog">prog. <b>${hhmm(b.sched_arrival)}</b></span>` : "";
+      return `<div class="row"><span class="tag">${i === 0 ? "Este" : "Siguiente"}</span>
+        <span class="when">est. <b>${hhmm(b.eta)}</b></span>${sched}
         <span class="pill ${cls}">${txt}</span></div>`;
     }).join("");
     const next = ln.next_scheduled.length
-      ? `<div class="sched">Próximos según horario: ${ln.next_scheduled.map((t) => `<span>${hhmm(t)}</span>`).join(" · ")}</div>` : "";
+      ? `<div class="sched"><span class="sched-lbl">Próximos</span>${ln.next_scheduled.map((t) => `<span class="chip">${hhmm(t)}</span>`).join("")}</div>` : "";
     const warn = ln.low_confidence
-      ? `<div class="warn">Servicio irregular en este tramo: la estimación puede fallar más de lo habitual.</div>` : "";
-    html += `<div class="line"><div class="line-top">
+      ? `<div class="warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+         Servicio irregular en este tramo: la estimación puede fallar más de lo habitual.</div>` : "";
+    html += `<div class="line" style="--lc:${lineColor(ln.line_id)}"><div class="line-top">
         <span class="badge" style="background:${lineColor(ln.line_id)}">${esc(ln.line_id)}</span>
-        <span class="eta">${eta}</span></div>
-      <div class="rows">${rows}</div>${next}${warn}</div>`;
+        <span class="line-name">Línea ${esc(ln.line_id)}</span>${eta}</div>
+      <div class="rows">${rows}</div>${nobus}${next}${warn}</div>`;
   }
   $("board").innerHTML = html;
-  $("clock").textContent = `Hora simulada ${hhmmss(d.as_of)}`;
+  $("clocktxt").textContent = `Hora simulada ${hhmmss(d.as_of)}`;
 }
 
 async function getJSON(url) {
@@ -253,8 +322,8 @@ function initMap() {
   }
   selMarker = L.marker([0, 0], { interactive: false, zIndexOffset: 2000 });
   map.fitBounds(all, { padding: [24, 24] });
-  $("legend").innerHTML = META.lines.map((l) => `<span><i style="background:${lineColor(l.line_id)}"></i>Línea ${esc(l.line_id)}</span>`).join("")
-    + `<span>Posición estimada a partir de los tiempos de llegada</span>`;
+  $("legend").innerHTML = META.lines.map((l) => `<span class="it"><i style="background:${lineColor(l.line_id)}"></i>Línea ${esc(l.line_id)}</span>`).join("")
+    + `<span class="it">Posición estimada a partir de los tiempos de llegada</span>`;
 }
 const stopNum = (id) => String(parseInt(id.slice(1), 10));
 function stopIcon(s) {
@@ -274,14 +343,14 @@ function highlightStop(id) {
 function drawBuses(d) {
   busLayer.clearLayers();
   for (const b of d.buses) {
-    const icon = L.divIcon({ className: "", iconSize: [30, 20], iconAnchor: [15, 10],
+    const icon = L.divIcon({ className: "", iconSize: [32, 21], iconAnchor: [16, 10],
       html: `<div class="busmark" style="background:${lineColor(b.line_id)}">${esc(b.line_id)}</div>` });
     const s = stopsById[b.next_stop_id];
     const m = Math.round(b.time_left_s / 60);
     L.marker([b.lat, b.lon], { icon, zIndexOffset: 1000 }).addTo(busLayer)
       .bindPopup(`<b>Línea ${esc(b.line_id)}</b> · ${esc(b.bus_id)}<br>Próxima parada: ${esc(s.name)} (${b.next_stop_id.slice(1)})<br>${m < 1 ? "llegando" : "en " + m + " min"}`);
   }
-  if (!current) $("clock").textContent = `Hora simulada ${hhmmss(d.as_of)}`;
+  if (!current) $("clocktxt").textContent = `Hora simulada ${hhmmss(d.as_of)}`;
 }
 
 /* ---------- start ---------- */
