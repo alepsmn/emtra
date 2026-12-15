@@ -3,7 +3,7 @@
 // the simulated world runs at 60x.
 const REFRESH_MS = 5000;
 const SCALE_MIN = 15;         // right end of the wait bar
-const LAGGING_POLL_S = 60;    // from here on, the board names the poll an estimate comes from
+const STALE_POLL_S = 60;      // two polls without the pair: its bus has left the snapshots
 const STATES = {inside: 'Normal', warning: 'Aviso', outside: 'Alerta', nodata: 'Sin datos'};
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -123,7 +123,7 @@ function scale(bus) {
   return node;
 }
 
-function busNode(bus, index, asOf) {
+function busNode(bus, index) {
   const poll = Date.parse(bus.polled_at), headline = el('p', 'headline'), detail = el('p', 'detail');
   if (bus.interval_s) {
     const [from, to] = outward(bus.interval_s.map(s => poll + s * 1000), 60000)
@@ -135,7 +135,6 @@ function busNode(bus, index, asOf) {
   } else {
     headline.append(el('b', '', `≈ ${Math.round(bus.tau_s / 60)} min`), ' · intervalo no disponible');
   }
-  if (asOf - poll >= LAGGING_POLL_S * 1000) detail.append(` · sondeo de las ${madrid(poll)}`);
   return el('div', '', el('p', 'order', index ? 'Siguiente' : 'Próximo autobús'), headline, detail,
             scale(bus));
 }
@@ -154,10 +153,9 @@ function card(line, asOf) {
   if (line.low_confidence)
     node.append(el('p', 'warn',
                    '⚠ Fiabilidad baja en este tramo: el intervalo es menos fiable.'));
-  // A pair without recent polls keeps its last estimate: do not announce a bus already gone.
-  const ahead = line.buses.filter(b =>
-    Date.parse(b.polled_at) + (b.interval_s?.[1] ?? b.tau_s) * 1000 >= asOf);
-  node.append(ahead.length ? el('div', 'buses', ...ahead.map((b, i) => busNode(b, i, asOf)))
+  // The last estimate of a pair outlives its bus: do not announce one that is already gone.
+  const ahead = line.buses.filter(b => asOf - Date.parse(b.polled_at) < STALE_POLL_S * 1000);
+  node.append(ahead.length ? el('div', 'buses', ...ahead.map((b, i) => busNode(b, i)))
                            : el('p', 'empty', 'Sin estimación de llegada ahora mismo.'));
   return node;
 }
