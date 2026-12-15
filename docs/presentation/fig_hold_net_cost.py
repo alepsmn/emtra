@@ -48,7 +48,8 @@ def main() -> None:
             label="Added: delay on board (hold × passengers on board)")
     ax.set_yticks(list(y), labels, fontsize=11, color=INK)
     ax.set_xlabel("passenger-minutes per held alert", fontsize=12, color=MUTED)
-    ax.set_title("E3, 16 scenarios: the rank-one hold saves 10–39 at stops and adds 82–251 on board",
+    ax.set_title("E3, 16 scenarios: the rank-one hold saves 10–39 at stops "
+                 "and adds 82–251 on board",
                  fontsize=14, color=INK, loc="left", fontweight="bold", pad=34)
     ax.grid(axis="x", color="#e3e6ea")
     ax.set_axisbelow(True)
